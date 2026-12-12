@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.wasmer/
+*.log
+.env
+.env.*
+playwright-report/
+test-results/
+.DS_Store

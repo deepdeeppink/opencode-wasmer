@@ -1,0 +1,32 @@
+{
+  "package_name": "wasmer/bash",
+  "response": {
+    "data": {
+      "getPackage": {
+        "packageName": "bash",
+        "namespace": "wasmer",
+        "versions": [
+          {
+            "version": "1.0.25",
+            "isArchived": false,
+            "v2": {
+              "webcSize": null,
+              "piritaDownloadUrl": null,
+              "piritaSha256Hash": null,
+              "webcManifest": null
+            },
+            "v3": {
+              "webcSize": 1870786,
+              "piritaDownloadUrl": "https://cdn.wasmer.io/webcimages/059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1.webc",
+              "piritaSha256Hash": "059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1",
+              "webcManifest": "{\"atoms\":{\"bash\":{\"kind\":\"https://webc.org/kind/wasm\",\"signature\":\"sha256:Wzep+V/KUPVQJLf8N7eG+oACTlUyAmbLGZNnKdJMcM4=\"}},\"commands\":{\"bash\":{\"annotations\":{\"atom\":{\"name\":\"bash\"},\"wasi\":{\"atom\":\"bash\"}},\"runner\":\"https://webc.org/runner/wasi\"},\"sh\":{\"annotations\":{\"atom\":{\"name\":\"bash\"},\"wasi\":{\"atom\":\"bash\"}},\"runner\":\"https://webc.org/runner/wasi\"}},\"entrypoint\":\"bash\",\"package\":{\"wapm\":{\"license\":\"GNU\"}},\"use\":{\"wasmer/coreutils\":\"wasmer/coreutils@^1.0.19\"}}"
+            }
+          }
+        ]
+      },
+      "info": {
+        "defaultFrontend": "https://wasmer.io/"
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "name": "opencode-web-wasmer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.5.0"
+  },
+  "scripts": {
+    "build": "node --use-env-proxy tools/build.mjs",
+    "start": "node --use-env-proxy server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:browser": "node test/smoke.cjs"
+  },
+  "dependencies": {
+    "@wasmer/sdk": "0.19.1"
+  },
+  "devDependencies": {
+    "@opencode/core": "2.5.1",
+    "@opencode/server": "2.5.1",
+    "effect": "4.1.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.62.1",
+    "redis": "6.4.0",
+    "sql.js": "1.17.0"
+  }
+}

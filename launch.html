@@ -1,0 +1,110 @@
+<div id="launch" role="status" aria-live="polite">
+  <style>
+    #launch {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      z-index: 9999;
+      background: #fafafa;
+      color: #18181b;
+      font:
+        14px/1.5 system-ui,
+        sans-serif;
+    }
+    #launch section {
+      width: min(360px, 85vw);
+      text-align: center;
+      transform: translateY(-3vh);
+    }
+    #launch svg {
+      margin: 0 auto 24px;
+      display: block;
+    }
+    #launch h1 {
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.7px;
+      margin: 0 0 7px;
+    }
+    #launch small {
+      font:
+        12px/1.5 ui-monospace,
+        monospace;
+      color: #75757d;
+    }
+    #track {
+      background: #e8e8ec;
+      border-radius: 4px;
+      height: 4px;
+      margin: 28px auto 13px;
+      width: 86%;
+      overflow: hidden;
+    }
+    #meter {
+      height: 100%;
+      background: #405ce0;
+      transition: width 0.35s;
+      width: 3%;
+    }
+    #phase {
+      color: #60606a;
+      font-size: 13px;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    #launch aside {
+      position: absolute;
+      bottom: 5vh;
+      left: 8vw;
+      right: 8vw;
+      text-align: center;
+      font-size: 12px;
+      color: #777780;
+    }
+    #launch button {
+      background: #334ad3;
+      border: 0;
+      border-radius: 8px;
+      color: white;
+      font: inherit;
+      padding: 9px 16px;
+      margin-top: 18px;
+      cursor: pointer;
+    }
+    @media (prefers-color-scheme: dark) {
+      #launch {
+        background: #090909;
+        color: #f6f6f6;
+      }
+      #track {
+        background: #2b2b31;
+      }
+      #meter {
+        background: #8194ff;
+      }
+      #phase,
+      #launch small {
+        color: #b4b4be;
+      }
+    }
+  </style>
+  <section>
+    <svg viewBox="0 0 116 96" width="116" height="96" fill="none" aria-hidden="true">
+      <path d="M58 93 9 68l49-25 49 25Z" stroke="#7186fa" stroke-opacity=".55" stroke-dasharray="3 4" />
+      <path d="M58 82 24 65l34-17 34 17Z" fill="#809afe" fill-opacity=".22" />
+      <path d="M58 4 25 21l33 17 33-17Z" fill="#99adff" />
+      <path d="M25 21v36l33 17V38Z" fill="#5879fc" />
+      <path d="M58 38v36l33-17V21Z" fill="#314ace" />
+      <path d="m36 38 7 9-7 3m10 5 6 3" stroke="#fff" stroke-width="3" stroke-linecap="square" />
+      <path d="m70 44 12-6m-12 13 12-6" stroke="#8292ed" stroke-width="3" />
+      <path d="M7 25h10M12 20v10m86 17h8m-4-4v8M91 6h6m-3-3v6" stroke="#788ffa" stroke-width="2" />
+    </svg>
+    <h1>OpenCode Web</h1>
+    <small>v2.5.1 &nbsp;·&nbsp; Wasmer &nbsp;·&nbsp; Edge.js</small>
+    <div id="track"><div id="meter"></div></div>
+    <p id="phase">Подготавливаем среду…</p>
+    <button hidden>Повторить запуск</button>
+  </section>
+  <aside>Файлы и сессии хранятся до перезагрузки вкладки.</aside>
+</div>
