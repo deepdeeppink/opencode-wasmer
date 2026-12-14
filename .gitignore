@@ -1,0 +1,7 @@
+node_modules/
+upstream/
+wasmer-src/
+public/sdk/
+*.log
+dist/
+.env*

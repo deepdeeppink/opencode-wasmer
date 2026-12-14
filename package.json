@@ -1,0 +1,16 @@
+{
+  "dependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@wasmer/sdk": "0.19.1",
+    "playwright": "^1.66.0",
+    "vite": "^8.4.2"
+  },
+  "scripts": {
+    "start": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "test": "node --test mount.test.mjs"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.3"
+  },
+  "type": "module"
+}

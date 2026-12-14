@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" translate="no">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <title>Pi Web</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <section class="boot-screen" aria-label="Loading environment">
+      <div class="boot-card">
+        <p id="boot-detail" role="status">Initializing Wasmer…</p>
+        <ul id="package-downloads" aria-label="Loading progress"></ul>
+        <button id="retry-button" hidden>Try again</button>
+      </div>
+    </section>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>

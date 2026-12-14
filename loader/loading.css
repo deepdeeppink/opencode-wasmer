@@ -1,0 +1,149 @@
+.boot-screen {
+  color-scheme: dark;
+  font-family:
+    Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  --page: #09090d;
+  --panel: #0c0c12;
+  --panel-raised: #12121a;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.15);
+  --text: #f4f2f8;
+  --muted: #8f8b9d;
+  --violet: #a78bfa;
+  --cyan: #67e8f9;
+}
+.boot-screen * { box-sizing:border-box }
+.boot-screen {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: var(--panel);
+  transition: opacity 160ms ease, visibility 160ms ease;
+}
+
+[data-state="running"] .boot-screen,
+[data-state="exited"] .boot-screen {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.boot-card {
+  width: min(100%, 320px);
+  margin: auto;
+}
+
+.eyebrow {
+  margin: 0 0 12px;
+  color: var(--violet);
+  font-family:
+    "SFMono-Regular", "Cascadia Code", "Liberation Mono", Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+/* Announce overall startup without adding another visible loading label. */
+#boot-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+[data-state="error"] #boot-detail {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#package-downloads {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.loading-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 6px 0;
+  color: var(--text);
+}
+
+.loading-row-name { min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.loading-row-status { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.loading-row[data-waiting="true"],
+.loading-row[data-ready="true"],
+.loading-row[data-failed="true"] { color: var(--muted); }
+
+.loading-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 16px;
+  width: 16px;
+  height: 16px;
+}
+
+.loading-ring progress {
+  --value: 0;
+  display: block;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+  background: conic-gradient(var(--text) calc(var(--value) * 1%), var(--line-strong) 0);
+  background-clip: border-area;
+  background-origin: border-box;
+}
+
+.loading-ring progress::-webkit-progress-bar,
+.loading-ring progress::-webkit-progress-value { background: transparent; }
+.loading-ring progress::-moz-progress-bar { background: transparent; }
+
+@supports not (background-clip: border-area) {
+  .loading-ring progress {
+    border: 0;
+    mask-image: radial-gradient(farthest-side, transparent calc(100% - 1.5px), black 0);
+  }
+}
+
+.loading-ring progress:indeterminate {
+  background-image: conic-gradient(var(--text) 25%, var(--line-strong) 0);
+  animation: loading-spin 1s linear infinite;
+}
+
+.loading-row[data-waiting="true"] progress:indeterminate {
+  background: var(--line-strong);
+  animation: none;
+}
+
+.loading-check {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1;
+}
+
+.loading-row[data-failed="true"] .loading-check { color: var(--muted); }
+.loading-ring [hidden] { display: none; }
+
+@keyframes loading-spin { to { transform: rotate(1turn); } }
+#retry-button { cursor:pointer; padding:8px 16px; }
+#boot-detail {position:static;width:auto;height:auto;clip-path:none;color:var(--text);font-size:14px}
