@@ -19,7 +19,9 @@
     "build:web": "node build-web.mjs",
     "build:guest": "node build-guest.mjs",
     "preview": "vite preview --outDir dist-offline --host 127.0.0.1 --port 5174 --strictPort",
-    "smoke": "node smoke-web.mjs"
+    "smoke": "node smoke-web.mjs",
+    "wisp:kimi": "node wisp/kimi.mjs",
+    "test:kimi": "node probe-kimi.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.3"
