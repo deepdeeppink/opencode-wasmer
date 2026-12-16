@@ -190,12 +190,16 @@ export class DirectoryVolume {
 export async function installStorage(workspace) {
   // WASI validates its fixed cwd synchronously before dispatching the worker.
   globalThis.__wasmerHostFileSystem = (mount, method, args) => {
-    if ([1, 2].includes(mount) && method === "stat" && !parts(args[0]).length)
+    if (
+      [1, 2, 3].includes(mount) &&
+      method === "stat" &&
+      !parts(args[0]).length
+    )
       return { kind: "directory", size: 0 };
     // Only the preflight directory check runs on the main thread. Guest
     // readdir calls go through the asynchronous worker handler below.
     if (
-      [1, 2].includes(mount) &&
+      [1, 2, 3].includes(mount) &&
       method === "readDir" &&
       !parts(args[0]).length
     )
@@ -216,11 +220,25 @@ export async function installStorage(workspace) {
   }
   globalThis.__wasmerHandleFileSystemRpc = (request) => {
     if (!isHostFileSystemRequest(request)) return false;
-    const volume = request.mount === 2 ? workspace.agent : workspace.volume;
+    const volume =
+      request.mount === 2
+        ? workspace.agent
+        : request.mount === 3
+          ? workspace.runtime
+          : workspace.volume;
     enqueue(async () => {
       try {
-        if (![1, 2].includes(request.mount)) fail("EACCES", "Unknown mount");
+        if (![1, 2, 3].includes(request.mount)) fail("EACCES", "Unknown mount");
         const value = await volume.request(request.method, request.args);
+        if (
+          request.mount === 2 &&
+          ["rename", "write", "setLen", "remove", "mkdir"].includes(
+            request.method,
+          )
+        ) {
+          clearTimeout(workspace.timer);
+          workspace.timer = setTimeout(() => enqueue(workspace.backup), 300);
+        }
         respondToHostFileSystem(request, { value });
       } catch (e) {
         respondToHostFileSystem(request, {

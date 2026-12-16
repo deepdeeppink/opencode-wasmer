@@ -14,3 +14,7 @@ release/
 .upstream/
 public/opencode/
 public/OpenCode-LICENSE.txt
+
+dist-profile/
+/bootstrap/
+/bootstrap.example/roots.pem

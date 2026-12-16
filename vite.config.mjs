@@ -1,3 +1,4 @@
+import { endpoint } from "./bootstrap.mjs";
 import { defineConfig } from "vite";
 import { cpSync, readFileSync, writeFileSync } from "node:fs";
 const offline = process.env.OC_BUNDLE_OFFLINE === "1";
@@ -35,9 +36,30 @@ writeFileSync(
     "../wisp/entrypoints/client.mjs",
   ),
 );
+function local(server) {
+  server.middlewares.use(
+    endpoint({
+      localLogin: process.env.OC_LOCAL_LOGIN || "local",
+      dir: process.env.BOOTSTRAP_DIR,
+    }),
+  );
+}
 export default defineConfig({
+  plugins: [
+    {
+      name: "local-bootstrap",
+      configureServer: local,
+      configurePreviewServer: local,
+    },
+  ],
   publicDir,
-  build: { outDir: offline ? "dist-offline" : "dist" },
+  build: {
+    outDir: offline
+      ? process.env.OC_TEST_BUILD === "1"
+        ? "dist-profile"
+        : "dist-offline"
+      : "dist",
+  },
   preview: {
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
@@ -45,6 +67,9 @@ export default defineConfig({
     },
   },
   server: {
+    fs: {
+      deny: [".env", ".env.*", "*.{crt,pem}", "**/.git/**", "**/bootstrap/**"],
+    },
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
       "Cross-Origin-Embedder-Policy": "require-corp",
@@ -63,6 +88,6 @@ writeFileSync(
   source.replace(
     marker,
     marker +
-      "\n if(options.storageHost !== undefined) builder.storageHost(options.storageHost); if(options.agentHost) builder.mountHost('/pi',options.agentHost,false);",
+      "\n if(options.storageHost !== undefined) builder.storageHost(options.storageHost); if(options.agentHost) {builder.mountHost('/home',options.agentHost,false);builder.mountHost('/runtime',3,true);}",
   ),
 );

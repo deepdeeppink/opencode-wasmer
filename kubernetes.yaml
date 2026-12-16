@@ -71,8 +71,17 @@ spec:
       automountServiceAccountToken: false
       nodeSelector: { kubernetes.io/arch: amd64, kubernetes.io/os: linux }
       containers:
+        - name: bootstrap
+          image: opencode-bootstrap:local
+          imagePullPolicy: Never
+          env:
+            - name: BOOTSTRAP_TOKEN
+              valueFrom:
+                secretKeyRef: { name: opencode-bootstrap, key: token }
+          volumeMounts:
+            - { name: defaults, mountPath: /etc/opencode, readOnly: true }
         - name: pi
-          image: deepdeeppink/pi-wasmer:v0.1.9
+          image: opencode-wasmer:local
           imagePullPolicy: Never
           ports:
             - containerPort: 8080
@@ -84,6 +93,8 @@ spec:
               subPath: network.json
               readOnly: true
       volumes:
+        - name: defaults
+          configMap: { name: opencode-defaults, optional: true }
         - name: network
           configMap: { name: pi-wasmer-network }
 ---

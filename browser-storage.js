@@ -19,7 +19,7 @@ export async function setupStorage(path, operation) {
 export async function installFile(root, path, content) {
   const bytes =
     typeof content === "string" ? new TextEncoder().encode(content) : content;
-  await setupStorage("/pi/" + path, async () => {
+  await setupStorage(path, async () => {
     const parts = path.split("/");
     const name = parts.pop();
     let dir = root;

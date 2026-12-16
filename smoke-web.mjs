@@ -14,7 +14,7 @@ try {
       );
     };
   });
-  await page.goto("http://127.0.0.1:5174/");
+  await page.goto(process.env.OC_TEST_URL || "http://127.0.0.1:5174/");
   await page.waitForSelector("iframe,#retry-button:not([hidden])", {
     timeout: 120000,
   });
@@ -39,10 +39,15 @@ try {
     .waitFor({ timeout: 120000 });
   assert.equal(await page.evaluate(() => window.picked), true);
   const size = await page.evaluate(async () => {
-    const root = await navigator.storage.getDirectory();
+    const storage = await navigator.storage.getDirectory();
+    const root = await (
+      await storage.getDirectoryHandle("profiles")
+    ).getDirectoryHandle(window.ocProfile);
     const home = await (
-      await root.getDirectoryHandle("opencode")
-    ).getDirectoryHandle("home");
+      await root.getDirectoryHandle("home")
+    ).getDirectoryHandle(
+      decodeURIComponent(window.ocProfile).split("\\").at(-1),
+    );
     return (await (await home.getFileHandle("opencode.sqlite")).getFile()).size;
   });
   assert.ok(size > 0);

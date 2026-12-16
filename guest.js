@@ -5,8 +5,16 @@ function send(message) {
   process.stdout.write("@oc " + JSON.stringify(message) + "\n");
 }
 async function boot() {
-  const SQL = await init({ wasmBinary: fs.readFileSync("/pi/sql-wasm.wasm") });
-  const path = "/pi/home/opencode.sqlite";
+  const SQL = await init({
+    wasmBinary: fs.readFileSync("/runtime/sql-wasm.wasm"),
+  });
+  const path = process.env.HOME + "/opencode.sqlite";
+  const config = JSON.parse(
+    fs.readFileSync(
+      process.env.HOME + "/.config/opencode/opencode.json",
+      "utf8",
+    ),
+  );
   const db = new SQL.Database(
     fs.existsSync(path) ? fs.readFileSync(path) : undefined,
   );
@@ -19,7 +27,10 @@ async function boot() {
   }
   send({ stage: "SQLite ready" });
   const { create } = await import("@opencode/sdk/workerd");
-  const app = await create({ storage: storage(db, () => app.alarm(), save) });
+  const app = await create({
+    config,
+    storage: storage(db, () => app.alarm(), save),
+  });
   send({ stage: "OpenCode ready" });
   const active = new Map();
   async function handle({ id, path, method, headers, body, cancel }) {

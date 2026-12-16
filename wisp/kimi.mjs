@@ -3,9 +3,17 @@ import { lookup } from "node:dns/promises";
 import { createGateway } from "./server.mjs";
 import { policy } from "./access.mjs";
 
-const config = new URL("../dist-offline/sdk/network.json", import.meta.url);
+const test = process.env.OC_TEST_BUILD === "1";
+const origin = test ? "http://127.0.0.1:5175" : "http://127.0.0.1:5174";
+const port = test ? 4002 : 4001;
+const config = new URL(
+  test
+    ? "../dist-profile/sdk/network.json"
+    : "../dist-offline/sdk/network.json",
+  import.meta.url,
+);
 const settings = JSON.parse(readFileSync(config, "utf8"));
-const wispOrigin = "http://127.0.0.1:4001";
+const wispOrigin = "http://127.0.0.1:" + port;
 if (settings.wispOrigin && settings.wispOrigin !== wispOrigin)
   throw Error("A different WISP origin is configured");
 const host = "api.kimi.ai";
@@ -31,7 +39,7 @@ const access = policy(
   async (name) =>
     name === host ? records : records.filter((r) => r.address === name),
 );
-createGateway(access, "http://127.0.0.1:5174").listen(4001, "127.0.0.1", () => {
+createGateway(access, origin).listen(port, "127.0.0.1", () => {
   writeFileSync(config, JSON.stringify({ ...settings, wispOrigin }));
-  console.log("Kimi WISP ready. Reload http://127.0.0.1:5174/");
+  console.log("Kimi WISP ready. Reload " + origin);
 });

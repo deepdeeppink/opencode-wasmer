@@ -1,3 +1,4 @@
+import { identity } from "./identity.js";
 import { LoadingScreen } from "./loader/loading-screen.ts";
 import "./loader/loading.css";
 import { workspace } from "./workspace.js";
@@ -48,8 +49,8 @@ async function networkConfig() {
   };
 }
 
-async function provision({ runtime, packages }) {
-  await workspace.init();
+async function provision({ runtime, packages }, account, pkg) {
+  await workspace.init(account, pkg);
   loading.complete(packages.map((p) => p.id));
   const sandbox = await runtime.sandboxes.create({
     storageHost: 1,
@@ -58,7 +59,15 @@ async function provision({ runtime, packages }) {
     network: await networkConfig(),
     env: {
       PATH: "/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin",
-      HOME: "/pi/home",
+      HOME: account.home,
+      USER: account.user,
+      LOGNAME: account.user,
+      XDG_CONFIG_HOME: account.home + "/.config",
+      XDG_DATA_HOME: account.home + "/.local/share",
+      XDG_STATE_HOME: account.home + "/.local/state",
+      ...(pkg.ca
+        ? { NODE_EXTRA_CA_CERTS: account.home + "/.config/opencode/roots.pem" }
+        : {}),
       XDG_CACHE_HOME: "/tmp/.cache",
       NODE_OPTIONS: "--dns-result-order=ipv4first",
     },
@@ -70,15 +79,31 @@ async function provision({ runtime, packages }) {
 
 async function start() {
   try {
+    const response = await fetch("/bootstrap.json", {
+      cache: "no-store",
+      redirect: "error",
+    });
+    if (!response.ok) throw Error("Bootstrap HTTP " + response.status);
+    const pkg = await response.json();
+    if (
+      pkg.version !== 1 ||
+      typeof pkg.ca !== "string" ||
+      !pkg.config ||
+      typeof pkg.config !== "object" ||
+      Array.isArray(pkg.config)
+    )
+      throw Error("Invalid bootstrap");
+    const account = identity(pkg.login);
+    window.ocProfile = account.profile;
     const loaded = await loadPackages();
     const { startWeb } = await import("./web.js");
-    const box = await provision(loaded);
+
     return await navigator.locks.request(
-      "opencode:db",
+      "opencode:db:" + account.profile,
       { ifAvailable: true },
-      (lock) => {
+      async (lock) => {
         if (!lock) throw Error("OpenCode is already running in another tab.");
-        return startWeb(box);
+        return startWeb(await provision(loaded, account, pkg));
       },
     );
   } catch (error) {

@@ -1,3 +1,61 @@
+// Separate normal UI state, drafts and cross-tab notifications by full identity.
+if (!parent.ocProfile) throw Error("Open OpenCode from the Wasmer launch page");
+const prefix = "oc:ui:" + parent.ocProfile + ":";
+function isolate(storage) {
+  const keys = () => Object.keys(storage).filter((k) => k.startsWith(prefix));
+  const api = {
+    get length() {
+      return keys().length;
+    },
+    key(i) {
+      return keys()[i]?.slice(prefix.length) ?? null;
+    },
+    getItem(k) {
+      return storage.getItem(prefix + k);
+    },
+    setItem(k, v) {
+      storage.setItem(prefix + k, v);
+    },
+    removeItem(k) {
+      storage.removeItem(prefix + k);
+    },
+    clear() {
+      for (const key of keys()) storage.removeItem(key);
+    },
+  };
+  return new Proxy(api, {
+    get(target, k) {
+      return k in target ? target[k] : (target.getItem(k) ?? undefined);
+    },
+    set(target, k, v) {
+      target.setItem(k, v);
+      return true;
+    },
+    deleteProperty(target, k) {
+      target.removeItem(k);
+      return true;
+    },
+    ownKeys() {
+      return keys().map((k) => k.slice(prefix.length));
+    },
+    getOwnPropertyDescriptor(target, k) {
+      if (target.getItem(k) !== null)
+        return { enumerable: true, configurable: true };
+    },
+  });
+}
+for (const key of ["localStorage", "sessionStorage"])
+  Object.defineProperty(window, key, { value: isolate(window[key]) });
+for (const method of ["open", "deleteDatabase"]) {
+  const call = indexedDB[method].bind(indexedDB);
+  indexedDB[method] = (name, ...args) => call(prefix + name, ...args);
+}
+window.BroadcastChannel = class extends BroadcastChannel {
+  constructor(name) {
+    super(prefix + name);
+  }
+};
+
 const original = window.fetch.bind(window);
 window.fetch = (input, init) => {
   const url = new URL(input.url ?? input, location.href);

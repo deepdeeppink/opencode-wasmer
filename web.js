@@ -7,7 +7,7 @@ export async function startWeb(box) {
       const res = await fetch("/sdk/" + name);
       if (!res.ok) throw Error(name + " HTTP " + res.status);
       await installFile(
-        workspace.agent.root,
+        workspace.runtime.root,
         name,
         new Uint8Array(await res.arrayBuffer()),
       );
@@ -15,7 +15,7 @@ export async function startWeb(box) {
   );
   detail.textContent = "Starting OpenCode…";
   const proc = await box
-    .command(box.refs.node, ["/pi/guest.cjs"], { cwd: "/workspace" })
+    .command(box.refs.node, ["/runtime/guest.cjs"], { cwd: "/workspace" })
     .spawn({ stdin: "pipe", outputBytes: 16777216 });
   window.mountProject = async () => {
     try {

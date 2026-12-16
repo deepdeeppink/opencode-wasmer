@@ -1,6 +1,15 @@
 services:
   pi:
-    image: pi-wasmer:offline-1
+    image: opencode-wasmer:local
     pull_policy: never
     ports:
       - "127.0.0.1:8080:8080"
+
+  bootstrap:
+    image: opencode-bootstrap:local
+    pull_policy: never
+    network_mode: "service:pi"
+    environment:
+      BOOTSTRAP_TOKEN: ${BOOTSTRAP_TOKEN:?Set the shared proxy token}
+    volumes:
+      - ./bootstrap:/etc/opencode:ro

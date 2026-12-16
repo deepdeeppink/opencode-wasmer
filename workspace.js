@@ -1,9 +1,10 @@
+import { prepareHome } from "./home.js";
 import { DirectoryVolume, installStorage } from "./mount.js";
 import { pickWritableDirectory, setupStorage } from "./browser-storage.js";
 const ru = navigator.language.startsWith("ru");
 const text = (r, e) => (ru ? r : e);
 export const workspace = {
-  async init() {
+  async init(account, pkg) {
     const storage = await setupStorage("Browser storage", () =>
       navigator.storage.getDirectory(),
     );
@@ -13,17 +14,16 @@ export const workspace = {
         storage.getDirectoryHandle(name, { create: true }),
       ),
     );
-    this.agent = new DirectoryVolume(
-      await setupStorage("/pi", () =>
-        storage.getDirectoryHandle("opencode", { create: true }),
-      ),
-      { virtualTimes: true },
+    const { root, backup } = await prepareHome(storage, account, pkg);
+    this.agent = new DirectoryVolume(root, { virtualTimes: true });
+    this.runtime = new DirectoryVolume(
+      await storage.getDirectoryHandle("opencode-runtime", { create: true }),
     );
+    this.backup = backup;
     window.addEventListener("pagehide", (e) => {
       if (!e.persisted)
         void storage.removeEntry(name, { recursive: true }).catch(() => {});
     });
-    await this.agent.root.getDirectoryHandle("home", { create: true });
     void navigator.storage.persist?.().catch(() => {});
     this.enqueueStorage = await installStorage(this);
   },

@@ -15,7 +15,7 @@ fetch("https://api.kimi.ai/coding/v1/messages",{
 `,
     }),
   );
-  await page.goto("http://127.0.0.1:5174");
+  await page.goto(process.env.OC_TEST_URL || "http://127.0.0.1:5174");
   await page.locator("#retry-button").waitFor({ timeout: 60000 });
   assert.match(await page.locator("#boot-detail").innerText(), /Kimi HTTP 401/);
   console.log(
