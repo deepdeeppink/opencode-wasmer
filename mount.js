@@ -43,10 +43,20 @@ async function change(handle, operation, keepExistingData = true) {
 // Protocol: wasmer-sdk/js/bindgen/src/host_filesystem.rs. Each descriptor
 // retains a handle, never a File snapshot. Each read obtains current bytes.
 export class DirectoryVolume {
-  constructor(root) {
+  constructor(root, { virtualTimes = false } = {}) {
+    // Pi uses utime on its private lock directories. Never emulate this
+    // for a user-selected folder whose timestamps the browser owns.
+    if (virtualTimes) this.times = new Map();
     this.root = root;
     this.files = new Map();
     this.next = 1;
+  }
+  replaceRoot(root) {
+    // Keep the counter monotonic so a stale descriptor cannot refer to
+    // an unrelated file in the next project, even after a delayed close.
+    this.files.clear();
+    this.times?.clear();
+    this.root = root;
   }
   async parent(path) {
     const names = parts(path),
@@ -82,7 +92,10 @@ export class DirectoryVolume {
     const [key, offset, data] = args ?? [];
     switch (method) {
       case "stat":
-        return metadata(await this.lookup(key));
+        return {
+          ...(await metadata(await this.lookup(key))),
+          ...this.times?.get(key),
+        };
       case "readDir":
         return this.list(key);
       case "open": {
@@ -119,6 +132,7 @@ export class DirectoryVolume {
       case "remove": {
         const [dir, name] = await this.parent(key);
         await dir.removeEntry(name);
+        this.times?.delete(key);
         return null;
       }
       case "rename": {
@@ -136,6 +150,15 @@ export class DirectoryVolume {
         this.files.delete(key);
         return null;
       case "setTimes":
+        if (this.times) {
+          await this.lookup(key);
+          const entry = this.times.get(key) ?? {};
+          if (offset != null) entry.accessed = offset;
+          if (data != null) entry.modified = data;
+          this.times.set(key, entry);
+          return null;
+        }
+        fail("ENOTSUP", "Timestamps are browser managed");
       case "setFileTimes":
         fail("ENOTSUP", "Timestamps are browser managed");
     }
@@ -167,11 +190,15 @@ export class DirectoryVolume {
 export async function installStorage(workspace) {
   // WASI validates its fixed cwd synchronously before dispatching the worker.
   globalThis.__wasmerHostFileSystem = (mount, method, args) => {
-    if (mount === 1 && method === "stat" && !parts(args[0]).length)
+    if ([1, 2].includes(mount) && method === "stat" && !parts(args[0]).length)
       return { kind: "directory", size: 0 };
     // Only the preflight directory check runs on the main thread. Guest
     // readdir calls go through the asynchronous worker handler below.
-    if (mount === 1 && method === "readDir" && !parts(args[0]).length)
+    if (
+      [1, 2].includes(mount) &&
+      method === "readDir" &&
+      !parts(args[0]).length
+    )
       return [];
     if (method === "sync" || method === "close") return null;
     console.warn("Unexpected main-thread filesystem call", method, args?.[0]);
@@ -182,12 +209,17 @@ export async function installStorage(workspace) {
   );
   // Serialize guest requests so appends and partial updates cannot race.
   let queue = Promise.resolve();
+  function enqueue(operation) {
+    const result = queue.then(operation);
+    queue = result.catch(() => {});
+    return result;
+  }
   globalThis.__wasmerHandleFileSystemRpc = (request) => {
     if (!isHostFileSystemRequest(request)) return false;
-    const volume = workspace.volume;
-    queue = queue.then(async () => {
+    const volume = request.mount === 2 ? workspace.agent : workspace.volume;
+    enqueue(async () => {
       try {
-        if (request.mount !== 1) fail("EACCES", "Unknown mount");
+        if (![1, 2].includes(request.mount)) fail("EACCES", "Unknown mount");
         const value = await volume.request(request.method, request.args);
         respondToHostFileSystem(request, { value });
       } catch (e) {
@@ -202,4 +234,5 @@ export async function installStorage(workspace) {
     });
     return true;
   };
+  return enqueue;
 }

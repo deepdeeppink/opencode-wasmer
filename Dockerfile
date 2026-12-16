@@ -1,0 +1,3 @@
+FROM nginxinc/nginx-unprivileged:stable-alpine@sha256:e2a8fca8aa356d66159aaf8a877a9c126773635adf210503eefaaeaffeed6ad7
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY dist-offline/ /srv/pi/

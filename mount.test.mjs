@@ -2,6 +2,24 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DirectoryVolume } from "./mount.js";
 
+test("replacing a folder never reuses a previous project descriptor", async () => {
+  const dir = (text) => ({
+    getFileHandle: async () => ({ getFile: async () => new Blob([text]) }),
+  });
+  const volume = new DirectoryVolume(dir("old"));
+  const old = await volume.request("open", ["file", true, true]);
+  volume.replaceRoot(dir("new"));
+  const current = await volume.request("open", ["file", true, false]);
+  await assert.rejects(volume.request("write", [old, 0, new Uint8Array([0])]), {
+    code: "EBADF",
+  });
+  await volume.request("close", [old]);
+  assert.equal(
+    new TextDecoder().decode(await volume.request("read", [current, 0, 3])),
+    "new",
+  );
+});
+
 test("binding a directory does not enumerate or read it", () => {
   const root = new Proxy(
     {},

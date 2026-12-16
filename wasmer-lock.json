@@ -1,0 +1,1654 @@
+{
+  "curl/curl": {
+    "version": "8.4.0+build.05",
+    "sha256": "e06f26011fcc52b8ddee87a9fec7b476f30876c8af26e5540ceca79a1d58da55",
+    "size": 4503487,
+    "manifest": {
+      "atoms": {
+        "curl": {
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:wHdJH7Q2qpgkoqaYq3RuPC+RoIkTkGv77IA/B8vcTUU="
+        }
+      },
+      "commands": {
+        "curl": {
+          "annotations": {
+            "atom": {
+              "name": "curl"
+            },
+            "wasi": {
+              "atom": "curl"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "curl",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/openssl",
+            "volume_name": "/openssl"
+          }
+        ],
+        "wapm": {}
+      }
+    }
+  },
+  "python/python": {
+    "version": "3.13.20",
+    "sha256": "a9fa8202f1bf6a4eca8d31ee5f2b1970c8f45af5c5520cc954d28a133333d8e7",
+    "size": 61744083,
+    "manifest": {
+      "atoms": {
+        "python": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:P8SHkuj2ZzM6Y5f9nOaWGlp2zWkWDFr2rwdKMsC68/Q="
+        }
+      },
+      "commands": {
+        "pip": {
+          "annotations": {
+            "atom": {
+              "name": "python"
+            },
+            "wasi": {
+              "atom": "python",
+              "env": [
+                "PYTHONEXECUTABLE=/bin/python3.13",
+                "SSL_CERT_DIR=/etc/ssl/certs",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+              ],
+              "main-args": [
+                "-m",
+                "pip"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "python": {
+          "annotations": {
+            "atom": {
+              "name": "python"
+            },
+            "wasi": {
+              "atom": "python",
+              "env": [
+                "PYTHONEXECUTABLE=/bin/python3.13",
+                "SSL_CERT_DIR=/etc/ssl/certs",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "python3": {
+          "annotations": {
+            "atom": {
+              "name": "python"
+            },
+            "wasi": {
+              "atom": "python",
+              "env": [
+                "PYTHONEXECUTABLE=/bin/python3.13",
+                "SSL_CERT_DIR=/etc/ssl/certs",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "python3.13": {
+          "annotations": {
+            "atom": {
+              "name": "python"
+            },
+            "wasi": {
+              "atom": "python",
+              "env": [
+                "PYTHONEXECUTABLE=/bin/python3.13",
+                "SSL_CERT_DIR=/etc/ssl/certs",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-bundle.crt"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "python3.13",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/etc/ssl",
+            "volume_name": "/fs/etc/ssl"
+          },
+          {
+            "from": null,
+            "mount_path": "/nix/store/vlgjd2179ahfh509p1aid8fl22bw8ri3-tzdata-2026c",
+            "volume_name": "/fs/nix/store/vlgjd2179ahfh509p1aid8fl22bw8ri3-tzdata-2026c"
+          },
+          {
+            "from": null,
+            "mount_path": "/nix/store/fr4ww7j073zclm9p43z5vx5720f3l2ci-openssl-static-wasm32-unknown-wasi-3.6.3",
+            "volume_name": "/fs/nix/store/fr4ww7j073zclm9p43z5vx5720f3l2ci-openssl-static-wasm32-unknown-wasi-3.6.3"
+          },
+          {
+            "from": null,
+            "mount_path": "/nix/store/wf0002v5izqcb7kg59n8cilx58lcp373-python3-static-wasm32-unknown-wasi-3.13.15",
+            "volume_name": "/fs/nix/store/wf0002v5izqcb7kg59n8cilx58lcp373-python3-static-wasm32-unknown-wasi-3.13.15"
+          },
+          {
+            "from": null,
+            "mount_path": "/nix/store/wlw01rhlcm43s2k900xyijba456vyjhb-ncurses-static-wasm32-unknown-wasi-6.6",
+            "volume_name": "/fs/nix/store/wlw01rhlcm43s2k900xyijba456vyjhb-ncurses-static-wasm32-unknown-wasi-6.6"
+          }
+        ],
+        "wapm": {
+          "license": "Python-2.0",
+          "readme": {
+            "path": "/README.md",
+            "volume": "metadata"
+          }
+        }
+      },
+      "use": {
+        "wasmer/bash": "wasmer/bash@*"
+      }
+    }
+  },
+  "wasmer/bash": {
+    "version": "1.0.25",
+    "sha256": "059606d132e2e6bc1afe3b432ee64dcb1b1b059815c8bb213cf3b24798ef21e1",
+    "size": 1870786,
+    "manifest": {
+      "atoms": {
+        "bash": {
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:Wzep+V/KUPVQJLf8N7eG+oACTlUyAmbLGZNnKdJMcM4="
+        }
+      },
+      "commands": {
+        "bash": {
+          "annotations": {
+            "atom": {
+              "name": "bash"
+            },
+            "wasi": {
+              "atom": "bash"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sh": {
+          "annotations": {
+            "atom": {
+              "name": "bash"
+            },
+            "wasi": {
+              "atom": "bash"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "bash",
+      "package": {
+        "wapm": {
+          "license": "GNU"
+        }
+      },
+      "use": {
+        "wasmer/coreutils": "wasmer/coreutils@^1.0.19"
+      }
+    }
+  },
+  "wasmer/coreutils": {
+    "version": "1.0.27",
+    "sha256": "35028c4e6b9fa8cccdffdcab2007d1df3af31b3f2b22fb890d022d7ae723bbd3",
+    "size": 12703522,
+    "manifest": {
+      "atoms": {
+        "coreutils": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:bPkfoRzjcCPaEhQ6q2YIKflLgl0AWpwOYpccFczVE4c="
+        }
+      },
+      "commands": {
+        "[": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "arch": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "b2sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "base32": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "base64": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "basename": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "basenc": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "cat": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "cksum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "comm": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "coreutils": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "cp": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "csplit": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "cut": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "date": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "dd": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "dir": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "dircolors": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "dirname": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "echo": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "env": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "expand": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "expr": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "factor": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "false": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "fmt": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "fold": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "head": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "hostid": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "join": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "link": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "ln": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "ls": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "md5sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "mkdir": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "mktemp": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "mv": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "nice": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "nl": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "nohup": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "nproc": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "numfmt": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "od": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "paste": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "pathchk": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "pr": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "printenv": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "printf": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "ptx": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "pwd": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "readlink": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "realpath": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "rm": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "rmdir": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "seq": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sha1sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sha224sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sha256sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sha384sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sha512sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "shred": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "shuf": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sleep": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sort": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "split": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "sum": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "tac": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "tail": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "tee": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "test": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "touch": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "tr": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "true": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "truncate": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "tsort": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "tty": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "uname": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "unexpand": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "uniq": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "unlink": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "vdir": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "wc": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "yes": {
+          "annotations": {
+            "atom": {
+              "name": "coreutils"
+            },
+            "wasi": {
+              "atom": "coreutils"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "coreutils",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/opt/coreutils/licenses",
+            "volume_name": "/.wasix/licenses"
+          }
+        ],
+        "wapm": {
+          "license": "MIT",
+          "readme": {
+            "path": "/WASIX.md",
+            "volume": "metadata"
+          },
+          "repository": "https://github.com/wasix-org/coreutils"
+        }
+      }
+    }
+  },
+  "wasmer/edgejs": {
+    "version": "0.2.5",
+    "sha256": "7f956b2311ed904daa2c404b85469aa86cdc4c86e772f57432820ef905ded351",
+    "size": 78397959,
+    "manifest": {
+      "atoms": {
+        "edge": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:lySKOPhpDLByomt7rTIM1iMIWaDbM0DvRmqmB2GIYmo="
+        }
+      },
+      "commands": {
+        "edge": {
+          "annotations": {
+            "atom": {
+              "name": "edge"
+            },
+            "wasi": {
+              "atom": "edge"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "edge-npm-internal": {
+          "annotations": {
+            "atom": {
+              "name": "edge"
+            },
+            "wasi": {
+              "atom": "edge",
+              "env": [
+                "HOME=/tmp",
+                "PATH=/bin:/usr/bin",
+                "npm_config_update_notifier=false"
+              ],
+              "main-args": [
+                "/npm/bin/npm-cli.js"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "edgejs": {
+          "annotations": {
+            "atom": {
+              "name": "edge"
+            },
+            "wasi": {
+              "atom": "edge"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "node": {
+          "annotations": {
+            "atom": {
+              "name": "edge"
+            },
+            "wasi": {
+              "atom": "edge"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "npm": {
+          "annotations": {
+            "atom": {
+              "name": "edge"
+            },
+            "wasi": {
+              "atom": "edge",
+              "env": [
+                "HOME=/tmp",
+                "PATH=/bin:/usr/bin",
+                "npm_config_network_concurrency=4",
+                "npm_config_node_linker=hoisted",
+                "npm_config_npm_path=/bin/edge-npm-internal",
+                "npm_config_optimistic_repeat_install=true",
+                "npm_config_package_import_method=copy",
+                "npm_config_store_dir=/tmp/.pnpm-store",
+                "npm_config_update_notifier=false"
+              ],
+              "main-args": [
+                "/pnpm/edge-pnpm.cjs"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "pnpm": {
+          "annotations": {
+            "atom": {
+              "name": "edge"
+            },
+            "wasi": {
+              "atom": "edge",
+              "env": [
+                "HOME=/tmp",
+                "PATH=/bin:/usr/bin",
+                "npm_config_network_concurrency=4",
+                "npm_config_node_linker=hoisted",
+                "npm_config_npm_path=/bin/edge-npm-internal",
+                "npm_config_optimistic_repeat_install=true",
+                "npm_config_package_import_method=copy",
+                "npm_config_store_dir=/tmp/.pnpm-store",
+                "npm_config_update_notifier=false"
+              ],
+              "main-args": [
+                "/pnpm/edge-pnpm.cjs"
+              ]
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "edge",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/etc",
+            "volume_name": "/etc"
+          },
+          {
+            "from": null,
+            "mount_path": "/npm",
+            "volume_name": "/npm"
+          },
+          {
+            "from": null,
+            "mount_path": "/pnpm",
+            "volume_name": "/pnpm"
+          },
+          {
+            "from": null,
+            "mount_path": "/usr/local/ssl",
+            "volume_name": "/ssl-certs"
+          }
+        ],
+        "wapm": {}
+      },
+      "use": {
+        "wasmer/bash": "wasmer/bash@^1.0.25"
+      }
+    }
+  },
+  "wasmer/fd": {
+    "version": "10.5.1",
+    "sha256": "f1125f53ce2ea55d75cc2a29d7ae9ffdffa9241a3038aee78c124d93752a1583",
+    "size": 3296386,
+    "manifest": {
+      "atoms": {
+        "fd": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:41KI1VFQGy7ODFHudtAC3lx+COaorMNwSP618ZJBb7Y="
+        }
+      },
+      "commands": {
+        "fd": {
+          "annotations": {
+            "atom": {
+              "name": "fd"
+            },
+            "wasi": {
+              "atom": "fd"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "fd",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/opt/fd/licenses",
+            "volume_name": "/.wasix/licenses"
+          }
+        ],
+        "wapm": {
+          "license": "MIT OR Apache-2.0",
+          "readme": {
+            "path": "/WASIX.md",
+            "volume": "metadata"
+          },
+          "repository": "https://github.com/wasix-org/fd"
+        }
+      }
+    }
+  },
+  "wasmer/findutils": {
+    "version": "0.10.1",
+    "sha256": "4d775bd4d37f26e043a2c54e220c554a67bbe349000930f87c6bc81e4a91c1fb",
+    "size": 7093738,
+    "manifest": {
+      "atoms": {
+        "find": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:nFKliC6yixs8L1ojDVLnY+Bu/WN99aIH850khpV3ccU="
+        },
+        "locate": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:ATOrq4Y5+BIFRUkcu7jomC+V2Ws8di+kOU4epbPleYA="
+        },
+        "updatedb": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:vH+F/kZiWccd+gEqfRP2frIz2goCnc4WWlagAgOi/UA="
+        },
+        "xargs": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:SBtBCxBBprpuhlT1lm6v2Dc+Hviztw8qfKanZn5g0PY="
+        }
+      },
+      "commands": {
+        "find": {
+          "annotations": {
+            "atom": {
+              "name": "find"
+            },
+            "wasi": {
+              "atom": "find"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "locate": {
+          "annotations": {
+            "atom": {
+              "name": "locate"
+            },
+            "wasi": {
+              "atom": "locate"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "updatedb": {
+          "annotations": {
+            "atom": {
+              "name": "updatedb"
+            },
+            "wasi": {
+              "atom": "updatedb"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        },
+        "xargs": {
+          "annotations": {
+            "atom": {
+              "name": "xargs"
+            },
+            "wasi": {
+              "atom": "xargs"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "find",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/opt/findutils/licenses",
+            "volume_name": "/.wasix/licenses"
+          }
+        ],
+        "wapm": {
+          "license": "MIT",
+          "readme": {
+            "path": "/WASIX.md",
+            "volume": "metadata"
+          },
+          "repository": "https://github.com/wasix-org/findutils"
+        }
+      }
+    }
+  },
+  "wasmer/grep": {
+    "version": "3.12.0",
+    "sha256": "42a2dd5452990c94a51036cfb5eb9574899beccb5ce8f83f75995f7ac5e0e1ca",
+    "size": 364536,
+    "manifest": {
+      "atoms": {
+        "grep": {
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:KIv0I1QbvhPmV/RckQHObfSJoEex2sI5Dvjk9FR0AmA="
+        }
+      },
+      "commands": {
+        "grep": {
+          "annotations": {
+            "atom": {
+              "name": "grep"
+            },
+            "wasi": {
+              "atom": "grep"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "grep",
+      "package": {
+        "wapm": {}
+      }
+    }
+  },
+  "wasmer/ripgrep": {
+    "version": "15.2.1",
+    "sha256": "18fcf24a6af0dceaa72601d3c286d179b1338575a9c56bb6a48caa8d6487aea0",
+    "size": 3409081,
+    "manifest": {
+      "atoms": {
+        "rg": {
+          "annotations": {
+            "wasm": {
+              "features": [
+                "simd",
+                "bulk-memory",
+                "reference-types",
+                "multi-value",
+                "threads",
+                "exception-handling",
+                "multi-memory"
+              ]
+            }
+          },
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:zMj3vgQo+1+QIpk2peoee9fzprUbBD4X0uONJleyK8Y="
+        }
+      },
+      "commands": {
+        "rg": {
+          "annotations": {
+            "atom": {
+              "name": "rg"
+            },
+            "wasi": {
+              "atom": "rg"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "rg",
+      "package": {
+        "fs": [
+          {
+            "from": null,
+            "mount_path": "/opt/ripgrep/licenses",
+            "volume_name": "/.wasix/licenses"
+          }
+        ],
+        "wapm": {
+          "license": "Unlicense OR MIT",
+          "readme": {
+            "path": "/WASIX.md",
+            "volume": "metadata"
+          },
+          "repository": "https://github.com/wasix-org/ripgrep"
+        }
+      }
+    }
+  },
+  "wasmer/sed": {
+    "version": "4.9.0",
+    "sha256": "3fc12256be87f6b8b7810d68d642359a6220f63b39a2ea6ef7a2bb6d79ec1393",
+    "size": 262523,
+    "manifest": {
+      "atoms": {
+        "sed": {
+          "kind": "https://webc.org/kind/wasm",
+          "signature": "sha256:GxkF6SUph1mROct6BLBOhGRyQ4tYIaV+6gyaFf0BicE="
+        }
+      },
+      "commands": {
+        "sed": {
+          "annotations": {
+            "atom": {
+              "name": "sed"
+            },
+            "wasi": {
+              "atom": "sed"
+            }
+          },
+          "runner": "https://webc.org/runner/wasi"
+        }
+      },
+      "entrypoint": "sed",
+      "package": {
+        "wapm": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+**
+!wisp/server.mjs
+!wisp/access.mjs
+!node_modules/ws/**
+!node_modules/ipaddr.js/**
+!node_modules/@mercuryworkshop/wisp-js/**

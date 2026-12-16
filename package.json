@@ -1,13 +1,21 @@
 {
   "dependencies": {
-    "@tailwindcss/vite": "^4.3.5",
+    "@earendil-works/pi-coding-agent": "1.10.0",
+    "@mercuryworkshop/wisp-js": "0.4.1",
     "@wasmer/sdk": "0.19.1",
+    "ipaddr.js": "2.5.0",
+    "jiti": "2.7.0",
     "playwright": "^1.66.0",
-    "vite": "^8.4.2"
+    "quickjs-wasi": "3.6.2",
+    "rioterm": "0.1.8",
+    "vite": "^8.4.2",
+    "ws": "8.23.2"
   },
   "scripts": {
+    "prefetch": "node prefetch.mjs",
+    "build:offline": "node offline-build.mjs",
     "start": "vite --host 127.0.0.1 --port 5173 --strictPort",
-    "test": "node --test mount.test.mjs"
+    "test": "node --test mount.test.mjs terminal-output.test.mjs wisp/server.test.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.3"

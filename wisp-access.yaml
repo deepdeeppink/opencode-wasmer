@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pi-wasmer-wisp-access
+data:
+  # All TCP destinations by default. Replace "*" with exact hosts or CIDRs.
+  # Example: {"allow":[{"host":"llm.example.internal","ports":[443]}],"deny":[]}
+  access.json: |
+    {
+      "allow": [{"host": "*", "ports": "*"}],
+      "deny": []
+    }

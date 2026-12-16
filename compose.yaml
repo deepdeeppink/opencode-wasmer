@@ -1,0 +1,6 @@
+services:
+  pi:
+    image: pi-wasmer:offline-1
+    pull_policy: never
+    ports:
+      - "127.0.0.1:8080:8080"

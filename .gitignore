@@ -1,7 +1,12 @@
 node_modules/
-upstream/
 wasmer-src/
 public/sdk/
 *.log
 dist/
 .env*
+local-ca.pem
+/models.json
+.registry-cache/
+.offline-public/
+dist-offline/
+release/
