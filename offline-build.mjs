@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import lock from "./wasmer-lock.json" with { type: "json" };
 
 // No network fallback here. Prefetch and verify the pinned artifacts separately.
-process.env.PI_BUNDLE_OFFLINE = "1";
+process.env.OC_BUNDLE_OFFLINE = "1";
 await build();
 const out = "dist-offline";
 const dir = out + "/packages";

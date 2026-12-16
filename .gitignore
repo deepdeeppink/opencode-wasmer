@@ -10,3 +10,7 @@ local-ca.pem
 .offline-public/
 dist-offline/
 release/
+
+.upstream/
+public/opencode/
+public/OpenCode-LICENSE.txt
