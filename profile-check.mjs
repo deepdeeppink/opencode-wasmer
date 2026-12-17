@@ -8,7 +8,7 @@ const ca = rootCertificates.find(
 const browser = await chromium.launch({ channel: "chrome" });
 try {
   const page = await browser.newPage();
-  const origin = process.env.OC_TEST_URL || "http://127.0.0.1:5174/";
+  const origin = process.env.OC_TEST_URL || "http://127.0.0.1:5173/";
   let pkg = {
     version: 1,
     login: "fc\\fedorovda",

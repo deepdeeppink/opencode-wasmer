@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 
 const profile = await mkdtemp(join(tmpdir(), "oc-home-check-"));
 const marker = randomUUID();
-const url = process.env.OC_TEST_URL || "http://127.0.0.1:5174/";
+const url = process.env.OC_TEST_URL || "http://127.0.0.1:5173/";
 try {
   for (const first of [true, false]) {
     const browser = await chromium.launchPersistentContext(profile, {

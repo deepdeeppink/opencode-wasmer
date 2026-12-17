@@ -6,7 +6,7 @@ import lock from "./wasmer-lock.json" with { type: "json" };
 // No network fallback here. Prefetch and verify the pinned artifacts separately.
 process.env.OC_BUNDLE_OFFLINE = "1";
 await build();
-const out = process.env.OC_TEST_BUILD === "1" ? "dist-profile" : "dist-offline";
+const out = "dist-offline";
 const dir = out + "/packages";
 mkdirSync(dir, { recursive: true });
 for (const [id, { version, sha256, size, manifest }] of Object.entries(lock)) {

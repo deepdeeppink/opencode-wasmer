@@ -54,11 +54,7 @@ export default defineConfig({
   ],
   publicDir,
   build: {
-    outDir: offline
-      ? process.env.OC_TEST_BUILD === "1"
-        ? "dist-profile"
-        : "dist-offline"
-      : "dist",
+    outDir: offline ? "dist-offline" : "dist",
   },
   preview: {
     headers: {

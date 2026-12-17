@@ -14,11 +14,11 @@
   "scripts": {
     "prefetch": "node prefetch.mjs",
     "build:offline": "node offline-build.mjs",
-    "start": "vite --host 127.0.0.1 --port 5174 --strictPort",
+    "start": "vite --host 127.0.0.1 --port 5173 --strictPort",
     "test": "node --test bootstrap.test.mjs mount.test.mjs storage.test.js wisp/server.test.mjs",
     "build:web": "node build-web.mjs",
     "build:guest": "node build-guest.mjs",
-    "preview": "vite preview --outDir dist-offline --host 127.0.0.1 --port 5174 --strictPort",
+    "preview": "vite preview --outDir dist-offline --host 127.0.0.1 --port 5173 --strictPort",
     "test:profile": "node profile-check.mjs",
     "smoke": "node smoke-web.mjs",
     "wisp:kimi": "node wisp/kimi.mjs",

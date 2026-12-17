@@ -3,15 +3,9 @@ import { lookup } from "node:dns/promises";
 import { createGateway } from "./server.mjs";
 import { policy } from "./access.mjs";
 
-const test = process.env.OC_TEST_BUILD === "1";
-const origin = test ? "http://127.0.0.1:5175" : "http://127.0.0.1:5174";
-const port = test ? 4002 : 4001;
-const config = new URL(
-  test
-    ? "../dist-profile/sdk/network.json"
-    : "../dist-offline/sdk/network.json",
-  import.meta.url,
-);
+const origin = "http://127.0.0.1:5173";
+const port = 4001;
+const config = new URL("../dist-offline/sdk/network.json", import.meta.url);
 const settings = JSON.parse(readFileSync(config, "utf8"));
 const wispOrigin = "http://127.0.0.1:" + port;
 if (settings.wispOrigin && settings.wispOrigin !== wispOrigin)
