@@ -32,10 +32,7 @@ function origin(value) {
 }
 export function application(env, root = resolve("dist-offline")) {
   const wispOrigin = origin(env.WISPER_ORIGIN);
-  const secret = env.BOOTSTRAP_TOKEN;
-  if (!secret || secret.length < 32)
-    throw Error("BOOTSTRAP_TOKEN must contain at least 32 characters");
-  const bootstrap = endpoint({ secret, dir: env.BOOTSTRAP_DIR });
+  const bootstrap = endpoint({ dir: env.BOOTSTRAP_DIR });
   return createServer(async (req, res) => {
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
     res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");

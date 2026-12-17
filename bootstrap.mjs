@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { X509Certificate, timingSafeEqual } from "node:crypto";
+import { X509Certificate } from "node:crypto";
 import { identity } from "./identity.js";
 
 async function optional(path, fallback) {
@@ -55,11 +55,7 @@ export async function makePackage(login, dir) {
   };
 }
 
-export function endpoint({
-  secret,
-  localLogin,
-  dir = resolve("bootstrap"),
-} = {}) {
+export function endpoint({ localLogin, dir = resolve("bootstrap") } = {}) {
   return async (req, res, next) => {
     if (req.url !== "/bootstrap.json")
       return next ? next() : res.writeHead(404).end();
@@ -67,22 +63,11 @@ export function endpoint({
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Content-Type-Options", "nosniff");
     if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
-    let login = localLogin;
-    if (!login) {
-      const supplied = Buffer.from(req.headers["x-bootstrap-token"] ?? "");
-      const expected = Buffer.from(secret ?? "");
-      if (
-        expected.length < 32 ||
-        supplied.length !== expected.length ||
-        !timingSafeEqual(supplied, expected)
-      )
-        return res.writeHead(403).end();
-      login = req.headers["remote-user"];
-    }
+    const login = req.headers["remote-user"] || localLogin || "user";
     try {
       res.setHeader("X-OC-Profile", identity(login).profile);
     } catch {
-      return res.writeHead(401).end();
+      return res.writeHead(401, { "X-OC-Bootstrap-Error": "identity" }).end();
     }
     if (req.method === "HEAD") return res.end();
     try {

@@ -18,18 +18,19 @@ test("domain names do not collide and cannot escape home", () => {
 test("trusted proxy, dynamic config and CA validation", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "oc-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const secret = "x".repeat(48);
-  const server = createServer(endpoint({ secret, dir }));
+  const server = createServer(endpoint({ dir }));
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
   t.after(() => server.close());
   const get = (headers) =>
     fetch("http://127.0.0.1:" + server.address().port + "/bootstrap.json", {
       headers,
     });
-  const auth = { "X-Bootstrap-Token": secret };
-  assert.equal((await get({ "Remote-User": "admin" })).status, 403);
-  assert.equal((await get(auth)).status, 401);
-  assert.equal((await get({ ...auth, "Remote-User": "../user" })).status, 401);
+  for (const headers of [{}, { "Remote-User": "" }]) {
+    const fallback = await get(headers);
+    assert.equal(fallback.status, 200);
+    assert.equal((await fallback.json()).login, "user");
+  }
+  assert.equal((await get({ "Remote-User": "../user" })).status, 401);
   await writeFile(join(dir, "opencode.json"), '{"model":"default"}');
   await writeFile(
     join(dir, "generate.mjs"),
@@ -41,19 +42,18 @@ test("trusted proxy, dynamic config and CA validation", async (t) => {
       (p) => Date.parse(new X509Certificate(p).validTo) > Date.now(),
     ),
   );
-  const response = await get({ ...auth, "Remote-User": "fc\\demo" });
+  const response = await get({ "Remote-User": "fc\\demo" });
   assert.equal(response.status, 200);
   assert.match(response.headers.get("cache-control"), /no-store/);
   assert.equal(response.headers.get("X-OC-Profile"), "fc%5Cdemo");
   const head = await fetch(response.url, {
     method: "HEAD",
-    headers: { ...auth, "Remote-User": "hr\\demo" },
+    headers: { "Remote-User": "hr\\demo" },
   });
   assert.equal(head.headers.get("X-OC-Profile"), "hr%5Cdemo");
-  assert.equal(
-    (await fetch(response.url, { method: "HEAD", headers: auth })).status,
-    401,
-  );
+  const fallbackHead = await fetch(response.url, { method: "HEAD" });
+  assert.equal(fallbackHead.status, 200);
+  assert.equal(fallbackHead.headers.get("X-OC-Profile"), "user");
   const result = await response.json();
   assert.deepEqual(result.config, { model: "default", username: "demo" });
   assert.match(result.ca, /BEGIN CERTIFICATE/);

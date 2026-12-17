@@ -1,6 +1,6 @@
 # Персональная среда OpenCode
 
-При запуске браузер делает GET /bootstrap.json с текущей cookie сессии. Защитите весь сайт через Authelia, включая этот путь. При ошибке входа приложение не открывает запасной профиль. В локальном Vite вместо Authelia используется фиксированный OC_LOCAL_LOGIN (по умолчанию user, HOME=/home/user). Внешний Remote-User в Vite игнорируется. Не публикуйте Vite через прокси.
+При запуске браузер делает GET /bootstrap.json. Приложение доверяет заголовку Remote-User. Если заголовок отсутствует или пуст, используется user с HOME=/home/user. В локальном Vite запасное имя можно переопределить через OC_LOCAL_LOGIN. Некорректное имя возвращает 401.
 
 ## Состав пакета
 
@@ -14,24 +14,23 @@
 
 ## Доверенный прокси
 
-Контейнер wasmer обслуживает сайт и bootstrap на порту 8080, WISP на 4000. Сервер требует идентификатор Remote-User и X-Bootstrap-Token. Создайте случайный секрет минимум из 32 байт и передавайте его только между доверенным прокси и обработчиком. Задайте BOOTSTRAP_TOKEN через Secret. Не используйте для неё VITE_*. Ограничьте прямой доступ к веб-серверу, защищайте внутренний трафик. Отключите кэширование пути на всех промежуточных узлах.
+Контейнер wasmer обслуживает сайт и bootstrap на порту 8080, WISP на 4000. При прямом доступе клиент может указать любой логин. Если прокси не передаёт логин, пользователи одного браузерного профиля получат общий каталог user и историю сессий. Ограничьте прямой доступ к веб-серверу, защищайте внутренний трафик. Отключите кэширование пути на всех промежуточных узлах.
 
-В конфигурации внешнего nginx примените [официальный auth_request Authelia](https://www.authelia.com/integration/proxies/nginx/) для всего сайта. В location для /bootstrap.json после проверки сессии задайте следующие директивы. Если include уже задаёт Remote-User, оставьте ровно одну директиву. Значение токена поместите в закрытый include прокси.
+В конфигурации внешнего nginx примените [официальный auth_request Authelia](https://www.authelia.com/integration/proxies/nginx/) для всего сайта. В location для /bootstrap.json после проверки сессии задайте следующие директивы. Если include уже задаёт Remote-User, оставьте ровно одну директиву.
 
 ```nginx
 auth_request /internal/authelia/authz;
 auth_request_set $user $upstream_http_remote_user;
 proxy_set_header Remote-User $user;
-proxy_set_header X-Bootstrap-Token "<секрет из закрытого include>";
 proxy_cache off;
 proxy_pass http://opencode_web;
 ```
 
-Перезаписывайте оба заголовка независимо от значений, присланных клиентом. Не проксируйте клиентский X-Bootstrap-Token в другие сервисы. Путь /internal/authelia/authz, перенаправление на вход и upstream opencode_web определяются на стороне оператора. Встроенный Ingress сам по себе не настраивает Authelia. Защиту WISP настраивайте отдельно.
+Всегда перезаписывайте Remote-User значением из ответа Authelia. Путь /internal/authelia/authz, перенаправление на вход и upstream opencode_web определяются на стороне оператора. Встроенный Ingress сам по себе не настраивает Authelia. Защиту WISP настраивайте отдельно.
 
 ## Kubernetes
 
-Единый файл [kubernetes/deploy.yaml](kubernetes/deploy.yaml) содержит Deployment, Service, Ingress и конфигурацию WISP и OpenCode. Укажите APP_ORIGIN и WISPER_ORIGIN в env контейнера wasmer, замените хосты Ingress и имя TLS Secret. Измените список разрешённых адресов в access.json под свою сеть. Создайте Secret opencode-bootstrap с ключом token без завершающего перевода строки. Перед публикацией настройте прокси Authelia. Не храните реальные секреты в Git.
+Единый файл [kubernetes/deploy.yaml](kubernetes/deploy.yaml) содержит Deployment, Service, Ingress и конфигурацию WISP и OpenCode. Укажите APP_ORIGIN и WISPER_ORIGIN в env контейнера wasmer, замените хосты Ingress и имя TLS Secret. Измените список разрешённых адресов в access.json под свою сеть. Перед публикацией настройте прокси Authelia. Не храните реальные секреты в Git.
 
 Для локальной сборки выполните npm run build:offline и docker build -t opencode-wasmer . Файл sdk/network.json формируется во время работы из WISPER_ORIGIN. Параметры локального шлюза в образ не копируются.
 

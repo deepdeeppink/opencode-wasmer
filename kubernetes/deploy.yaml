@@ -38,15 +38,12 @@ spec:
       nodeSelector: { kubernetes.io/arch: amd64, kubernetes.io/os: linux }
       containers:
         - name: wasmer
-          image: docker.io/deepdeeppink/opencode-wasmer:v0.1.0
+          image: docker.io/deepdeeppink/opencode-wasmer:v0.1.1
           env:
             - name: WISPER_ORIGIN
               value: https://wisp.mycompany.com
             - name: APP_ORIGIN
               value: https://opencode.mycompany.com
-            - name: BOOTSTRAP_TOKEN
-              valueFrom:
-                secretKeyRef: { name: opencode-bootstrap, key: token }
           ports:
             - { name: http, containerPort: 8080 }
             - { name: wisp, containerPort: 4000 }

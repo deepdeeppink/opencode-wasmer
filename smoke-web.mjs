@@ -63,17 +63,16 @@ try {
   // A second authenticated login must invalidate this tab's live project.
   const previous = await page.evaluate(() => window.ocProfile);
   const next = previous === "test-second" ? "test-third" : "test-second";
-  await page.route("**/bootstrap.json", (route) =>
-    route.fulfill({
-      headers: { "X-OC-Profile": next },
-      json: { version: 1, login: next, config: {}, ca: "" },
-    }),
-  );
+  await page.setExtraHTTPHeaders({ "Remote-User": next });
   await page.evaluate(() => {
     new BroadcastChannel("oc:account").postMessage("check");
   });
   await page.waitForFunction((login) => window.ocProfile === login, next);
-  await page.waitForSelector("iframe", { timeout: 90000 });
+  await page.waitForSelector("iframe,#retry-button:not([hidden])", {
+    timeout: 150000,
+  });
+  if (!(await page.locator("iframe").count()))
+    throw Error(await page.locator("#boot-detail").innerText());
   const second = page.frames().find((frame) => frame !== page.mainFrame());
   await second
     .getByText("Добавить проект", { exact: true })

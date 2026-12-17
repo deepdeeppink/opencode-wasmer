@@ -15,7 +15,6 @@ const retry = document.querySelector("#retry-button");
 retry.onclick = () => location.reload();
 
 async function loadPackages() {
-  loading.reset(names);
   if (!crossOriginIsolated)
     throw Error("Wasmer requires cross-origin isolation.");
   const { Wasmer } = await import(
@@ -112,11 +111,17 @@ function watchProfile(profile) {
 }
 async function start() {
   try {
+    loading.reset(names);
     const response = await fetch("/bootstrap.json", {
       cache: "no-store",
       redirect: "error",
     });
-    if (!response.ok) throw Error("Bootstrap HTTP " + response.status);
+    if (!response.ok) {
+      const reason = response.headers.get("X-OC-Bootstrap-Error");
+      if (response.status === 401 && reason === "identity")
+        throw Error("Bootstrap HTTP 401. Проверьте Remote-User после входа.");
+      throw Error("Bootstrap HTTP " + response.status + " (/bootstrap.json)");
+    }
     const pkg = await response.json();
     if (
       pkg.version !== 1 ||
@@ -149,3 +154,5 @@ async function start() {
   }
 }
 export const ready = start();
+// The error is already displayed with a retry action.
+ready.catch(() => {});

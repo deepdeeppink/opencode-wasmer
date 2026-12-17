@@ -21,7 +21,7 @@ npm run preview
 
 ## Kubernetes
 
-Образ docker.io/deepdeeppink/opencode-wasmer:v0.1.0 объединяет сайт на 8080 и WISP на 4000. Перед применением kubernetes/deploy.yaml настройте домены, TLS, [авторизацию и Secret](BOOTSTRAP.md). APP_ORIGIN задаёт разрешённый источник WISP, WISPER_ORIGIN задаёт адрес шлюза в браузере. В примере разрешён только api.kimi.ai на порту 443 и его IP на момент запуска. После изменения адресов или правил перезапустите Deployment.
+Образ docker.io/deepdeeppink/opencode-wasmer:v0.1.1 объединяет сайт на 8080 и WISP на 4000. Перед применением kubernetes/deploy.yaml настройте домены, TLS, [передачу Remote-User](BOOTSTRAP.md). APP_ORIGIN задаёт разрешённый источник WISP, WISPER_ORIGIN задаёт адрес шлюза в браузере. В примере разрешён только api.kimi.ai на порту 443 и его IP на момент запуска. После изменения адресов или правил перезапустите Deployment.
 
 ```sh
 kubectl apply -f kubernetes/deploy.yaml
