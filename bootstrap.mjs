@@ -1,4 +1,3 @@
-import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -93,13 +92,4 @@ export function endpoint({
       res.writeHead(500).end();
     }
   };
-}
-if (import.meta.main) {
-  const secret = process.env.BOOTSTRAP_TOKEN;
-  if (!secret || secret.length < 32)
-    throw Error("Set BOOTSTRAP_TOKEN (32+ bytes)");
-  createServer(endpoint({ secret, dir: process.env.BOOTSTRAP_DIR })).listen(
-    8090,
-    "127.0.0.1",
-  );
 }

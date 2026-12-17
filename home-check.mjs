@@ -31,7 +31,7 @@ try {
               console.error(
                 JSON.stringify([
                   process.env.HOME,
-                  fs.existsSync("/pi"),
+                  fs.readdirSync("/home").includes("user"),
                   settings.username,
                   fs.readFileSync(file, "utf8"),
                 ]),
@@ -48,13 +48,13 @@ try {
       await page.locator("#retry-button").waitFor({ timeout: 90000 });
       const result = await page.locator("#boot-detail").innerText();
       assert.ok(
-        result.includes(JSON.stringify(["/home/user", false, "user", marker])),
+        result.includes(JSON.stringify(["/home/user", true, "user", marker])),
         result,
       );
       console.log(
         url,
         first ? "first launch" : "browser restart",
-        "/home/user/.config/opencode/opencode.json OK, /pi absent, marker OK",
+        "/home/user/.config/opencode/opencode.json OK, marker OK",
       );
     } finally {
       await browser.close();

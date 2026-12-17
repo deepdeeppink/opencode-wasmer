@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-defaults
+data:
+  opencode.json: |
+    {}
+  roots.pem: ""
+  generate.mjs: |
+    export default async function generate({ user }, { config, ca }) {
+      return { config: { username: user, ...config }, ca }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: opencode-wisp-access
+data:
+  access.json: |
+    {
+      "allow": [{"host": "api.kimi.ai", "ports": [443]}],
+      "deny": ["127.0.0.0/8","169.254.0.0/16","::1","fe80::/10"]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: opencode-wasmer
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: opencode-wasmer }
+  template:
+    metadata:
+      labels: { app: opencode-wasmer }
+    spec:
+      automountServiceAccountToken: false
+      nodeSelector: { kubernetes.io/arch: amd64, kubernetes.io/os: linux }
+      containers:
+        - name: wasmer
+          image: docker.io/deepdeeppink/opencode-wasmer:v0.1.0
+          env:
+            - name: WISPER_ORIGIN
+              value: https://wisp.mycompany.com
+            - name: APP_ORIGIN
+              value: https://opencode.mycompany.com
+            - name: BOOTSTRAP_TOKEN
+              valueFrom:
+                secretKeyRef: { name: opencode-bootstrap, key: token }
+          ports:
+            - { name: http, containerPort: 8080 }
+            - { name: wisp, containerPort: 4000 }
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+            seccompProfile: { type: RuntimeDefault }
+          volumeMounts:
+            - { name: defaults, mountPath: /etc/opencode, readOnly: true }
+            - { name: access, mountPath: /etc/wisp, readOnly: true }
+      volumes:
+        - name: defaults
+          configMap: { name: opencode-defaults }
+        - name: access
+          configMap: { name: opencode-wisp-access }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opencode-wasmer
+spec:
+  selector: { app: opencode-wasmer }
+  ports:
+    - { name: http, port: 8080, targetPort: http }
+    - { name: wisp, port: 4000, targetPort: wisp }
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: opencode-wasmer
+spec:
+  # Uses the platform's default IngressClass.
+  tls:
+    - hosts: [opencode.mycompany.com, wisp.mycompany.com]
+      secretName: opencode-wasmer-tls
+  rules:
+    - host: opencode.mycompany.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: opencode-wasmer
+                port: { number: 8080 }
+    - host: wisp.mycompany.com
+      http:
+        paths:
+          - path: /wisp/
+            pathType: Prefix
+            backend:
+              service:
+                name: opencode-wasmer
+                port: { number: 4000 }

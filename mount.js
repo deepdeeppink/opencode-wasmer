@@ -44,7 +44,7 @@ async function change(handle, operation, keepExistingData = true) {
 // retains a handle, never a File snapshot. Each read obtains current bytes.
 export class DirectoryVolume {
   constructor(root, { virtualTimes = false } = {}) {
-    // Pi uses utime on its private lock directories. Never emulate this
+    // Emulate timestamps only for the private home. Never do this
     // for a user-selected folder whose timestamps the browser owns.
     if (virtualTimes) this.times = new Map();
     this.root = root;

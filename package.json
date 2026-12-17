@@ -1,4 +1,6 @@
 {
+  "name": "opencode-wasmer",
+  "private": true,
   "dependencies": {
     "@mercuryworkshop/wisp-js": "0.4.1",
     "@opencode/sdk": "2.5.1",
@@ -15,7 +17,7 @@
     "prefetch": "node prefetch.mjs",
     "build:offline": "node offline-build.mjs",
     "start": "vite --host 127.0.0.1 --port 5173 --strictPort",
-    "test": "node --test bootstrap.test.mjs mount.test.mjs storage.test.js wisp/server.test.mjs",
+    "test": "node --test server.test.mjs bootstrap.test.mjs mount.test.mjs storage.test.js wisp/server.test.mjs",
     "build:web": "node build-web.mjs",
     "build:guest": "node build-guest.mjs",
     "preview": "vite preview --outDir dist-offline --host 127.0.0.1 --port 5173 --strictPort",

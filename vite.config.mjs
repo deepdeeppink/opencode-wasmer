@@ -1,10 +1,12 @@
 import { endpoint } from "./bootstrap.mjs";
 import { defineConfig } from "vite";
-import { cpSync, readFileSync, writeFileSync } from "node:fs";
+import { rmSync, cpSync, readFileSync, writeFileSync } from "node:fs";
 const offline = process.env.OC_BUNDLE_OFFLINE === "1";
 const publicDir = offline ? ".offline-public" : "public";
 const sdk = publicDir + "/sdk";
 cpSync(".upstream/LICENSE", publicDir + "/OpenCode-LICENSE.txt");
+if (offline)
+  rmSync(".offline-public/opencode", { recursive: true, force: true });
 cpSync(".upstream/packages/app/dist", publicDir + "/opencode", {
   recursive: true,
 });

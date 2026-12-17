@@ -42,7 +42,7 @@ test(
     await listen(echo);
     t.after(() => echo.close());
     const port = echo.address().port;
-    const origin = "https://pi.mycompany.com";
+    const origin = "https://opencode.mycompany.com";
     const gateway = createGateway(
       policy({ allow: [{ host: "localhost", ports: [port] }], deny: [] }),
       origin,

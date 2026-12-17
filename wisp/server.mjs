@@ -1,8 +1,6 @@
-import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { WebSocketServer } from "ws";
 import { server, packet, logging } from "@mercuryworkshop/wisp-js/server";
-import { policy } from "./access.mjs";
 
 export function createGateway(access, appOrigin) {
   if (
@@ -98,9 +96,4 @@ export function createGateway(access, appOrigin) {
     });
   });
   return http;
-}
-
-if (import.meta.main) {
-  const config = JSON.parse(readFileSync("/etc/wisp/access.json", "utf8"));
-  createGateway(policy(config), process.env.APP_ORIGIN).listen(4000, "0.0.0.0");
 }

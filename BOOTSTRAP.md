@@ -14,7 +14,7 @@
 
 ## Доверенный прокси
 
-Контейнер nginx передаёт /bootstrap.json соседнему процессу на 127.0.0.1:8090. У него нет внешнего Service. Сервер требует идентификатор Remote-User и X-Bootstrap-Token. Создайте случайный секрет минимум из 32 байт и передавайте его только между доверенным прокси и обработчиком. Для Compose переменная BOOTSTRAP_TOKEN обязательна. Не используйте для неё VITE_*. Ограничьте прямой доступ к веб-серверу и порту 8090, защищайте внутренний трафик. Отключите кэширование пути на всех промежуточных узлах.
+Контейнер wasmer обслуживает сайт и bootstrap на порту 8080, WISP на 4000. Сервер требует идентификатор Remote-User и X-Bootstrap-Token. Создайте случайный секрет минимум из 32 байт и передавайте его только между доверенным прокси и обработчиком. Задайте BOOTSTRAP_TOKEN через Secret. Не используйте для неё VITE_*. Ограничьте прямой доступ к веб-серверу, защищайте внутренний трафик. Отключите кэширование пути на всех промежуточных узлах.
 
 В конфигурации внешнего nginx примените [официальный auth_request Authelia](https://www.authelia.com/integration/proxies/nginx/) для всего сайта. В location для /bootstrap.json после проверки сессии задайте следующие директивы. Если include уже задаёт Remote-User, оставьте ровно одну директиву. Значение токена поместите в закрытый include прокси.
 
@@ -29,16 +29,11 @@ proxy_pass http://opencode_web;
 
 Перезаписывайте оба заголовка независимо от значений, присланных клиентом. Не проксируйте клиентский X-Bootstrap-Token в другие сервисы. Путь /internal/authelia/authz, перенаправление на вход и upstream opencode_web определяются на стороне оператора. Встроенный Ingress сам по себе не настраивает Authelia. Защиту WISP настраивайте отдельно.
 
-## Сборка
+## Kubernetes
 
-Сначала соберите dist-offline по README. Не включайте локальный network.json от теста Kimi в серверный образ.
+Единый файл [kubernetes/deploy.yaml](kubernetes/deploy.yaml) содержит Deployment, Service, Ingress и конфигурацию WISP и OpenCode. Укажите APP_ORIGIN и WISPER_ORIGIN в env контейнера wasmer, замените хосты Ingress и имя TLS Secret. Измените список разрешённых адресов в access.json под свою сеть. Создайте Secret opencode-bootstrap с ключом token без завершающего перевода строки. Перед публикацией настройте прокси Authelia. Не храните реальные секреты в Git.
 
-```sh
-docker build -t opencode-wasmer:local .
-docker build -f bootstrap.Dockerfile -t opencode-bootstrap:local .
-```
-
-В Kubernetes загрузите оба образа на узлы либо измените имена и imagePullPolicy. Создайте Secret opencode-bootstrap с ключом token без завершающего перевода строки. Каталог bootstrap монтируется из ConfigMap opencode-defaults. Создать её можно командой kubectl create configmap opencode-defaults --from-file=bootstrap/. До публикации подключите доверенный прокси. Без токена или входа проверка вернёт 403 или 401.
+Для локальной сборки выполните npm run build:offline и docker build -t opencode-wasmer . Файл sdk/network.json формируется во время работы из WISPER_ORIGIN. Параметры локального шлюза в образ не копируются.
 
 ## Хранение и границы изоляции
 
