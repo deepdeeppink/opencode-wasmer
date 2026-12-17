@@ -131,6 +131,8 @@ async function start() {
       Array.isArray(pkg.config)
     )
       throw Error("Invalid bootstrap");
+    if (typeof pkg.title === "string" && pkg.title.trim())
+      document.title = pkg.title.trim();
     const account = identity(pkg.login);
     window.ocProfile = account.profile;
     watchProfile(account.profile);

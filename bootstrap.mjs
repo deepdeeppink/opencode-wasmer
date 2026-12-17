@@ -55,7 +55,11 @@ export async function makePackage(login, dir) {
   };
 }
 
-export function endpoint({ localLogin, dir = resolve("bootstrap") } = {}) {
+export function endpoint({
+  title,
+  localLogin,
+  dir = resolve("bootstrap"),
+} = {}) {
   return async (req, res, next) => {
     if (req.url !== "/bootstrap.json")
       return next ? next() : res.writeHead(404).end();
@@ -71,7 +75,12 @@ export function endpoint({ localLogin, dir = resolve("bootstrap") } = {}) {
     }
     if (req.method === "HEAD") return res.end();
     try {
-      res.end(JSON.stringify(await makePackage(login, dir)));
+      res.end(
+        JSON.stringify({
+          ...(await makePackage(login, dir)),
+          title: title?.trim() || undefined,
+        }),
+      );
     } catch (e) {
       console.error("Bootstrap failed", e.name);
       res.writeHead(500).end();

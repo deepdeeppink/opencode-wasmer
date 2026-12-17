@@ -41,6 +41,7 @@ writeFileSync(
 function local(server) {
   server.middlewares.use(
     endpoint({
+      title: process.env.APP_TITLE,
       localLogin: process.env.OC_LOCAL_LOGIN || "user",
       dir: process.env.BOOTSTRAP_DIR,
     }),

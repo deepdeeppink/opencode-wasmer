@@ -32,7 +32,7 @@ function origin(value) {
 }
 export function application(env, root = resolve("dist-offline")) {
   const wispOrigin = origin(env.WISPER_ORIGIN);
-  const bootstrap = endpoint({ dir: env.BOOTSTRAP_DIR });
+  const bootstrap = endpoint({ title: env.APP_TITLE, dir: env.BOOTSTRAP_DIR });
   return createServer(async (req, res) => {
     res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
     res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");

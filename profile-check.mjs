@@ -11,6 +11,7 @@ try {
   const origin = process.env.OC_TEST_URL || "http://127.0.0.1:5173/";
   let pkg = {
     version: 1,
+    title: "Корпоративный OpenCode",
     login: "fc\\fedorovda",
     config: { model: "first" },
     ca,
@@ -47,9 +48,12 @@ try {
         ")()",
     }),
   );
-  async function check(model, expectCA) {
-    await page.goto(origin);
+  async function check(model, expectCA, query = "") {
+    await page.goto(new URL(query || origin, origin).href);
     await page.locator("#retry-button").waitFor({ timeout: 90000 });
+    assert.equal(await page.title(), pkg.title);
+    if (query.endsWith("=true"))
+      assert.equal(new URL(page.url()).search, "?keep=1");
     const result = await page.locator("#boot-detail").innerText();
     const user = pkg.login.split("\\").at(-1);
     assert.ok(
@@ -92,7 +96,9 @@ try {
   };
   await check("other", false);
   pkg = { ...pkg, login: "fc\\fedorovda", config: { model: "new-default" } };
-  await check("custom", false);
+  await check("custom", false, "?update_configuration=false");
+  for (const name of ["update_configuration", "update_configuraion"])
+    await check("new-default", false, "?keep=1&" + name + "=true");
 } finally {
   await browser.close();
 }

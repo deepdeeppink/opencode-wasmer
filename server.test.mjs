@@ -5,6 +5,7 @@ import { once } from "node:events";
 import { resolve } from "node:path";
 test("wasmer web server uses runtime origin and defaults to user", async (t) => {
   const env = {
+    APP_TITLE: "Тест OpenCode",
     WISPER_ORIGIN: "https://wisp.example.org",
     BOOTSTRAP_DIR: resolve("bootstrap.example"),
   };
@@ -22,6 +23,10 @@ test("wasmer web server uses runtime origin and defaults to user", async (t) => 
     "user",
   );
   assert.equal((await fetch(url + "/%2e%2e%2fserver.mjs")).status, 404);
+  assert.equal(
+    (await (await fetch(url + "/bootstrap.json")).json()).title,
+    env.APP_TITLE,
+  );
   const css = await fetch(url + "/loading.css");
   assert.equal(css.status, 200);
   assert.equal(css.headers.get("cross-origin-embedder-policy"), "require-corp");

@@ -59,15 +59,27 @@ export async function prepareHome(storage, account, pkg) {
   const saved = localStorage.getItem(key);
   if (saved && (await home.keys().next()).done) await restore(home, saved);
   const configDir = await directory(home, ".config/opencode");
-  try {
-    await configDir.getFileHandle("opencode.json");
-  } catch (e) {
-    if (e.name !== "NotFoundError") throw e;
+  const url = new URL(location.href);
+  const flags = ["update_configuration", "update_configuraion"];
+  const refresh = flags.some((key) => url.searchParams.get(key) === "true");
+  let writeConfig = refresh;
+  if (!refresh)
+    try {
+      await configDir.getFileHandle("opencode.json");
+    } catch (e) {
+      if (e.name !== "NotFoundError") throw e;
+      writeConfig = true;
+    }
+  if (writeConfig) {
     await installFile(
       home,
       configPath,
       JSON.stringify(pkg.config, null, 2) + "\n",
     );
+  }
+  if (refresh) {
+    for (const key of flags) url.searchParams.delete(key);
+    history.replaceState(history.state, "", url);
   }
   if (pkg.ca) await installFile(home, ".config/opencode/roots.pem", pkg.ca);
   else
