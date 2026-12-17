@@ -22,7 +22,8 @@
     "test:profile": "node profile-check.mjs",
     "smoke": "node smoke-web.mjs",
     "wisp:kimi": "node wisp/kimi.mjs",
-    "test:kimi": "node probe-kimi.mjs"
+    "test:kimi": "node probe-kimi.mjs",
+    "test:home": "node home-check.mjs"
   },
   "devDependencies": {
     "prettier": "^3.10.3"
