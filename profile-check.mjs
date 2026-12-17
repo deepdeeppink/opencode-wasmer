@@ -16,7 +16,10 @@ try {
     ca,
   };
   await page.route("**/bootstrap.json", (route) =>
-    route.fulfill({ json: pkg }),
+    route.fulfill({
+      json: pkg,
+      headers: { "X-OC-Profile": encodeURIComponent(pkg.login) },
+    }),
   );
   await page.route("**/sdk/guest.cjs", (route) =>
     route.fulfill({
@@ -32,6 +35,10 @@ try {
             JSON.stringify([
               dir,
               config.model,
+              fs.readdirSync("/home").filter((n) => n !== "." && n !== ".."),
+              fs.existsSync(
+                dir === "/home/user" ? "/home/fedorovda" : "/home/user",
+              ),
               !!ca && fs.readFileSync(ca, "utf8").includes("BEGIN CERTIFICATE"),
             ]),
           );
@@ -44,8 +51,11 @@ try {
     await page.goto(origin);
     await page.locator("#retry-button").waitFor({ timeout: 90000 });
     const result = await page.locator("#boot-detail").innerText();
+    const user = pkg.login.split("\\").at(-1);
     assert.ok(
-      result.includes(JSON.stringify(["/home/fedorovda", model, expectCA])),
+      result.includes(
+        JSON.stringify(["/home/" + user, model, [user], false, expectCA]),
+      ),
       result,
     );
     await page.waitForFunction(async () => {
@@ -63,6 +73,10 @@ try {
     console.log(pkg.login, model, expectCA);
   }
   await check("first", true);
+  pkg = { ...pkg, login: "user", config: { model: "separate" }, ca: "" };
+  await check("separate", false);
+  pkg = { ...pkg, login: "fc\\fedorovda" };
+  await check("custom", false);
   // Delete only the isolated test profile in a new disposable browser context.
   await page.evaluate(async () => {
     const root = await navigator.storage.getDirectory();

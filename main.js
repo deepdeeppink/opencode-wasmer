@@ -77,6 +77,39 @@ async function provision({ runtime, packages }, account, pkg) {
   return sandbox;
 }
 
+// Revalidate the server identity before revealing a previously hidden tab.
+// Reloading tears down the old Wasmer workers, folder handles and UI together.
+function watchProfile(profile) {
+  const channel = new BroadcastChannel("oc:account");
+  let pending;
+  function check() {
+    document.documentElement.style.visibility = "hidden";
+    if (pending) return pending;
+    pending = fetch("/bootstrap.json", {
+      method: "HEAD",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(8000),
+    })
+      .then((response) => {
+        if (!response.ok || response.headers.get("X-OC-Profile") !== profile)
+          throw Error("Session changed");
+        if (!document.hidden) document.documentElement.style.visibility = "";
+        pending = null;
+      })
+      .catch(() => location.reload());
+    return pending;
+  }
+  channel.onmessage = () => void check();
+  channel.postMessage("check");
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) document.documentElement.style.visibility = "hidden";
+    else void check();
+  });
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) void check();
+  });
+}
 async function start() {
   try {
     const response = await fetch("/bootstrap.json", {
@@ -95,6 +128,7 @@ async function start() {
       throw Error("Invalid bootstrap");
     const account = identity(pkg.login);
     window.ocProfile = account.profile;
+    watchProfile(account.profile);
     const loaded = await loadPackages();
     const { startWeb } = await import("./web.js");
 

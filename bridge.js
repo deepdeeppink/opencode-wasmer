@@ -56,6 +56,20 @@ window.BroadcastChannel = class extends BroadcastChannel {
   }
 };
 
+// Browser storage events include the full key and value from sibling tabs.
+window.addEventListener(
+  "storage",
+  (event) => {
+    if (!event.key?.startsWith(prefix)) event.stopImmediatePropagation();
+  },
+  true,
+);
+const getRoot = navigator.storage.getDirectory.bind(navigator.storage);
+navigator.storage.getDirectory = async () => {
+  const profiles = await (await getRoot()).getDirectoryHandle("profiles");
+  const account = await profiles.getDirectoryHandle(parent.ocProfile);
+  return account.getDirectoryHandle("home");
+};
 const original = window.fetch.bind(window);
 window.fetch = (input, init) => {
   const url = new URL(input.url ?? input, location.href);

@@ -6,7 +6,8 @@ try {
   page.on("pageerror", (e) => console.error(e.message.slice(0, 400)));
   // Stand in for the native picker with an isolated OPFS directory.
   await page.addInitScript(() => {
-    window.showDirectoryPicker = async () => {
+    window.showDirectoryPicker = async (options) => {
+      window.pickerId = options.id;
       window.picked = true;
       return (await navigator.storage.getDirectory()).getDirectoryHandle(
         "demo",
@@ -38,6 +39,7 @@ try {
     .first()
     .waitFor({ timeout: 120000 });
   assert.equal(await page.evaluate(() => window.picked), true);
+  assert.match(await page.evaluate(() => window.pickerId), /^[0-9a-f]{32}$/);
   const size = await page.evaluate(async () => {
     const storage = await navigator.storage.getDirectory();
     const root = await (
@@ -58,6 +60,33 @@ try {
     size,
     "SQLite bytes",
   );
+  // A second authenticated login must invalidate this tab's live project.
+  const previous = await page.evaluate(() => window.ocProfile);
+  const next = previous === "test-second" ? "test-third" : "test-second";
+  await page.route("**/bootstrap.json", (route) =>
+    route.fulfill({
+      headers: { "X-OC-Profile": next },
+      json: { version: 1, login: next, config: {}, ca: "" },
+    }),
+  );
+  await page.evaluate(() => {
+    new BroadcastChannel("oc:account").postMessage("check");
+  });
+  await page.waitForFunction((login) => window.ocProfile === login, next);
+  await page.waitForSelector("iframe", { timeout: 90000 });
+  const second = page.frames().find((frame) => frame !== page.mainFrame());
+  await second
+    .getByText("Добавить проект", { exact: true })
+    .first()
+    .waitFor({ timeout: 60000 });
+  assert.equal(await second.getByText("workspace", { exact: true }).count(), 0);
+  assert.deepEqual(
+    await second.evaluate(async () =>
+      Array.fromAsync((await navigator.storage.getDirectory()).keys()),
+    ),
+    [next],
+  );
+  console.log("New login has a private home and no previous project");
 } finally {
   await browser.close();
 }

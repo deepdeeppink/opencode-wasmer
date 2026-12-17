@@ -42,10 +42,14 @@ export async function installFile(root, path, content) {
   });
 }
 
-export async function pickWritableDirectory() {
+export async function pickWritableDirectory(id) {
   let dir;
   try {
-    dir = await window.showDirectoryPicker({ mode: "read" });
+    dir = await window.showDirectoryPicker({
+      mode: "read",
+      id,
+      startIn: "documents",
+    });
   } catch (error) {
     if (error.name !== "AbortError") throw error;
     throw Object.assign(

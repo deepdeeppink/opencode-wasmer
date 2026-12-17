@@ -44,6 +44,16 @@ test("trusted proxy, dynamic config and CA validation", async (t) => {
   const response = await get({ ...auth, "Remote-User": "fc\\demo" });
   assert.equal(response.status, 200);
   assert.match(response.headers.get("cache-control"), /no-store/);
+  assert.equal(response.headers.get("X-OC-Profile"), "fc%5Cdemo");
+  const head = await fetch(response.url, {
+    method: "HEAD",
+    headers: { ...auth, "Remote-User": "hr\\demo" },
+  });
+  assert.equal(head.headers.get("X-OC-Profile"), "hr%5Cdemo");
+  assert.equal(
+    (await fetch(response.url, { method: "HEAD", headers: auth })).status,
+    401,
+  );
   const result = await response.json();
   assert.deepEqual(result.config, { model: "default", username: "demo" });
   assert.match(result.ca, /BEGIN CERTIFICATE/);

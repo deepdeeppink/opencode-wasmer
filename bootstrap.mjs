@@ -67,7 +67,7 @@ export function endpoint({
     res.setHeader("Cache-Control", "private, no-store");
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Content-Type-Options", "nosniff");
-    if (req.method !== "GET") return res.writeHead(405).end();
+    if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
     let login = localLogin;
     if (!login) {
       const supplied = Buffer.from(req.headers["x-bootstrap-token"] ?? "");
@@ -81,10 +81,11 @@ export function endpoint({
       login = req.headers["remote-user"];
     }
     try {
-      identity(login);
+      res.setHeader("X-OC-Profile", identity(login).profile);
     } catch {
       return res.writeHead(401).end();
     }
+    if (req.method === "HEAD") return res.end();
     try {
       res.end(JSON.stringify(await makePackage(login, dir)));
     } catch (e) {

@@ -8,6 +8,14 @@ export const workspace = {
     const storage = await setupStorage("Browser storage", () =>
       navigator.storage.getDirectory(),
     );
+    // File System Access remembers the last directory for each picker ID.
+    const digest = await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(account.profile),
+    );
+    this.pickerId = Array.from(new Uint8Array(digest, 0, 16), (b) =>
+      b.toString(16).padStart(2, "0"),
+    ).join("");
     const name = "temporary-" + crypto.randomUUID();
     this.volume = new DirectoryVolume(
       await setupStorage("/workspace", () =>
@@ -53,7 +61,7 @@ export const workspace = {
   },
   async selectFolder() {
     // Open synchronously while the submit gesture is still active.
-    const dir = await pickWritableDirectory();
+    const dir = await pickWritableDirectory(this.pickerId);
     // Keep the picker outside the guest I/O queue. Switch only after
     // access was granted and all earlier filesystem requests have finished.
     await this.enqueueStorage(async () => {
