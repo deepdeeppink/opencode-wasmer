@@ -41,8 +41,8 @@ export const workspace = {
     if (!window.showDirectoryPicker)
       throw Error(
         text(
-          "Для !mount откройте приложение в Chrome или Edge",
-          "Use desktop Chrome or Edge for !mount",
+          "Для выбора папки откройте приложение по HTTPS или на localhost в Chrome или Edge",
+          "Open the app over HTTPS or localhost in desktop Chrome or Edge",
         ),
       );
     // Share the actual operation so callers wait for success or the same failure.

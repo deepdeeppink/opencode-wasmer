@@ -53,7 +53,11 @@ try {
       marker,
       marker +
         `
-if (window.parent !== window && window.parent.mountProject && ServerConnection.local(input.server,servers.ownUrl())) {
+// Wasmer serves the embedded app on both localhost and deployment domains.
+const own = servers.ownUrl()
+if (own && ServerConnection.http(input.server)?.url === own &&
+    new URL(own).origin === location.origin && window.parent !== window &&
+    window.parent.mountProject) {
  void window.parent.mountProject().then(input.onSelect)
  return
 }

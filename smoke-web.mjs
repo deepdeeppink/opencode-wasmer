@@ -1,6 +1,20 @@
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const browser = await chromium.launch({ channel: "chrome", headless: true });
+const target = new URL(process.env.OC_TEST_URL || "http://127.0.0.1:5173/");
+const domainTest = process.env.OC_TEST_DOMAIN === "1";
+if (domainTest) {
+  assert.equal(target.hostname, "127.0.0.1");
+  target.hostname = "opencode.test";
+}
+const browser = await chromium.launch({
+  channel: "chrome",
+  headless: true,
+  args: domainTest ? [
+    "--host-resolver-rules=MAP opencode.test 127.0.0.1",
+    "--no-proxy-server",
+    "--unsafely-treat-insecure-origin-as-secure=" + target.origin,
+  ] : [],
+});
 try {
   const page = await browser.newPage({ locale: "ru-RU" });
   page.on("pageerror", (e) => console.error(e.message.slice(0, 400)));
@@ -15,7 +29,7 @@ try {
       );
     };
   });
-  await page.goto(process.env.OC_TEST_URL || "http://127.0.0.1:5173/");
+  await page.goto(target.href);
   await page.waitForSelector("iframe,#retry-button:not([hidden])", {
     timeout: 120000,
   });
