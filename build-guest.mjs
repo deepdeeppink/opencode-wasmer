@@ -1,6 +1,8 @@
 import { build } from "esbuild";
 import { readFile } from "node:fs/promises";
 // Only the guest receives local filesystem and child_process implementations.
+let stripped = false,
+  explicitOrigins = false;
 await build({
   entryPoints: ["guest.js"],
   platform: "node",
@@ -14,6 +16,35 @@ await build({
     {
       name: "wasix",
       setup(builder) {
+        // Remove the bundled models.dev payload and implicit localhost probes.
+        builder.onLoad(
+          { filter: /[\\/]core[\\/]dist[\\/]chunks[\\/]project-[^/\\]+\.js$/ },
+          async ({ path }) => {
+            const contents = await readFile(path, "utf8");
+            if (
+              contents.includes('var bundled2 = { base: "H4sI') &&
+              contents.trimEnd().endsWith("export { bundled2 };")
+            ) {
+              stripped = true;
+              return {
+                contents:
+                  'export const bundled2 = { base: "", dateCosts: [] };',
+              };
+            }
+            const discovery =
+              "const defaultOrigin = origin ?? (remote ? undefined : input.origin);";
+            if (contents.includes(discovery)) {
+              explicitOrigins = true;
+              return {
+                contents: contents.replace(
+                  discovery,
+                  "const defaultOrigin = origin;",
+                ),
+              };
+            }
+            return { contents };
+          },
+        );
         builder.onLoad(
           { filter: /[\\/]server[\\/]dist[\\/]workerd\.js$/ },
           async ({ path }) => {
@@ -33,3 +64,6 @@ await build({
     },
   ],
 });
+
+if (!stripped || !explicitOrigins)
+  throw Error("Review offline provider catalog patches");

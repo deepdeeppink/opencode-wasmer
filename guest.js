@@ -29,6 +29,7 @@ async function boot() {
   const { create } = await import("@opencode/sdk/workerd");
   const app = await create({
     config,
+    models: { fetch: false, snapshot: false },
     storage: storage(db, () => app.alarm(), save),
   });
   send({ stage: "OpenCode ready" });

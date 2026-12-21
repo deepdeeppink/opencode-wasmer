@@ -42,9 +42,10 @@ export async function installFile(root, path, content) {
   });
 }
 
-export async function pickWritableDirectory(id) {
+export async function pickWritableDirectory(id, log = () => {}) {
   let dir;
   try {
+    log("picker.open", { mode: "read", startIn: "documents" });
     dir = await window.showDirectoryPicker({
       mode: "read",
       id,
@@ -60,13 +61,18 @@ export async function pickWritableDirectory(id) {
       { cancelled: true },
     );
   }
+  log("picker.selected", { folder: dir.name, kind: dir.kind });
   const options = { mode: "readwrite" };
   try {
-    if (
-      (await dir.queryPermission(options)) === "granted" ||
-      (await dir.requestPermission(options)) === "granted"
-    )
-      return dir;
+    log("permission.query", options);
+    let state = await dir.queryPermission(options);
+    log("permission.current", { state });
+    if (state !== "granted") {
+      log("permission.request", options);
+      state = await dir.requestPermission(options);
+      log("permission.result", { state });
+    }
+    if (state === "granted") return dir;
   } catch (error) {
     throw new Error(`Folder write access: ${error.name}: ${error.message}`, {
       cause: error,
