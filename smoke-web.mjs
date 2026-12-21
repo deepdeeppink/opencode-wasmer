@@ -23,10 +23,15 @@ try {
     window.showDirectoryPicker = async (options) => {
       window.pickerId = options.id;
       window.picked = true;
-      return (await navigator.storage.getDirectory()).getDirectoryHandle(
+      const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(
         "demo",
         { create: true },
       );
+      const file = await dir.getFileHandle("example.txt", { create: true });
+      const writer = await file.createWritable();
+      await writer.write("workspace contents");
+      await writer.close();
+      return dir;
     };
   });
   await page.goto(target.href);
@@ -54,6 +59,34 @@ try {
     .waitFor({ timeout: 120000 });
   assert.equal(await page.evaluate(() => window.picked), true);
   assert.match(await page.evaluate(() => window.pickerId), /^[0-9a-f]{32}$/);
+  const files = await page.evaluate(async () => {
+    const get = async (path) => {
+      const url = new URL("/api/fs/" + path, location.origin);
+      url.searchParams.set("location[directory]", "/workspace");
+      const res = await window.guestFetch(new Request(url));
+      const body = await res.text();
+      if (!res.ok) throw Error(res.status + " " + body.slice(0, 300));
+      return body;
+    };
+    return {
+      list: JSON.parse(await get("list?path=.")),
+      content: await get("read/example.txt"),
+      find: JSON.parse(await get("find?query=example")),
+    };
+  });
+
+  assert.ok(files.list.data.some((entry) => entry.path === "example.txt"));
+  assert.equal(files.content, "workspace contents");
+  assert.equal(files.find.data[0].path, "example.txt");
+  await frame.getByText("Новая сессия", { exact: true }).last().click();
+  await frame.locator('[contenteditable="true"]').first().click();
+  await page.keyboard.type("@example", { delay: 80 });
+  await frame.getByText("example.txt", { exact: true }).first().waitFor();
+  await page.waitForFunction(async () => {
+    const sw = await navigator.serviceWorker.getRegistration("/opencode/");
+    return sw?.active?.state === "activated";
+  }, undefined, { timeout: 60000 });
+  console.log("File listing, read, @mention and service worker verified");
   const size = await page.evaluate(async () => {
     const storage = await navigator.storage.getDirectory();
     const root = await (

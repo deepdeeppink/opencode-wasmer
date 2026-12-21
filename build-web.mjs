@@ -43,10 +43,15 @@ execFileSync(
   { cwd, stdio: "inherit" },
 );
 const picker = cwd + "/packages/app/src/workspaces/selection/picker.tsx";
+const index = cwd + "/packages/app/index.html";
+const html = readFileSync(index, "utf8");
+if (!html.includes("<head>")) throw Error("Check OpenCode HTML");
 const original = readFileSync(picker, "utf8");
 const marker = "return (input: DirectoryPickerInput) => {";
 if (!original.includes(marker)) throw Error("Check OpenCode directory picker");
 try {
+  // Inject before Vite generates the service worker's integrity manifest.
+  writeFileSync(index, html.replace("<head>", '<head><script src="/opencode/bridge.js"></script>'));
   writeFileSync(
     picker,
     original.replace(
@@ -70,5 +75,6 @@ if (own && ServerConnection.http(input.server)?.url === own &&
     { cwd: cwd + "/packages/app", stdio: "inherit" },
   );
 } finally {
+  writeFileSync(index, html);
   writeFileSync(picker, original);
 }

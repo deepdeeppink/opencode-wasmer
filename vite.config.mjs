@@ -23,13 +23,8 @@ cpSync("node_modules/@mercuryworkshop/wisp-js/src", sdk + "/wisp", {
 cpSync(sdk + "/wisp/compat_browser.mjs", sdk + "/wisp/compat.mjs");
 const html = publicDir + "/opencode/index.html";
 cpSync("bridge.js", publicDir + "/opencode/bridge.js");
-writeFileSync(
-  html,
-  readFileSync(html, "utf8").replace(
-    "<head>",
-    '<head><script src="/opencode/bridge.js"></script>',
-  ),
-);
+if (!readFileSync(html, "utf8").includes("/opencode/bridge.js"))
+  throw Error("Rebuild the embedded app with npm run build:web");
 const net = sdk + "/dist/wisp-network.js";
 writeFileSync(
   net,

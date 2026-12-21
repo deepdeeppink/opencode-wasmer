@@ -1,3 +1,4 @@
+import { findWorkspaceFiles } from "./workspace-find.js";
 import { workspace } from "./workspace.js";
 import { installFile } from "./browser-storage.js";
 export async function startWeb(box) {
@@ -38,6 +39,11 @@ export async function startWeb(box) {
     const path = url.pathname.replace(/^\/opencode\//, "/") + url.search;
     if (url.origin !== location.origin || !path.startsWith("/api/"))
       throw Error("Invalid API path");
+    if (
+      request.method === "GET" && workspace.mounted &&
+      path.split("?")[0] === "/api/fs/find" &&
+      (url.searchParams.get("location[directory]") ?? "/workspace") === "/workspace"
+    ) return findWorkspaceFiles(workspace.volume.root, url.searchParams, request.signal);
     const id = ++serial;
     const body = request.body
       ? new Uint8Array(await request.arrayBuffer()).toBase64()
