@@ -63,7 +63,7 @@ spec:
       nodeSelector: { kubernetes.io/arch: amd64, kubernetes.io/os: linux }
       containers:
         - name: wasmer
-          image: docker.io/deepdeeppink/opencode-wasmer:v0.1.5
+          image: docker.io/deepdeeppink/opencode-wasmer:v0.1.6
           env:
             - name: APP_TITLE
               value: "OpenCode · Wasmer"
