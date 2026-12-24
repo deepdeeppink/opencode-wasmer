@@ -19,11 +19,6 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ locale: "ru-RU" });
-  const stages = new Set();
-  page.on("console", (message) => {
-    const match = message.text().match(/^\[mount #1\] ([\w.]+)/);
-    if (match) stages.add(match[1]);
-  });
   page.on("pageerror", (e) => console.error(e.message.slice(0, 400)));
   // Stand in for the native picker with an isolated OPFS directory.
   await page.addInitScript(() => {
@@ -48,11 +43,15 @@ try {
     });
     if (route.request().method() !== "GET") return route.fulfill({ response });
     const bootstrap = await response.json();
+    bootstrap.env = { API_KEY: "test-wasm-key" };
+    bootstrap.rules =
+      "# Пример правил\n\n**Важно**\n\n<script>alert(1)</script>\n\n![test](https://example.invalid/img) [test](javascript:alert(1))";
     bootstrap.config.provider = {
       internaltest: {
         name: "Internal Test",
         npm: "@ai-sdk/openai-compatible",
-        options: { baseURL: "https://example.invalid/v1", apiKey: "test" },
+        env: ["API_KEY"],
+        options: { baseURL: "https://example.invalid/v1" },
         models: { "local-test": { name: "Local Test" } },
       },
     };
@@ -66,6 +65,14 @@ try {
       "(" +
       function probe() {
         const fs = require("node:fs");
+        if (process.env.API_KEY !== "test-wasm-key")
+          throw Error("Missing guest key");
+        const config = fs.readFileSync(
+          process.env.HOME + "/.config/opencode/opencode.json",
+          "utf8",
+        );
+        if (config.includes("test-wasm-key"))
+          throw Error("Key saved to configuration");
         const timer = setInterval(() => {
           if (!fs.existsSync("/workspace/start-probe")) return;
           clearInterval(timer);
@@ -92,6 +99,19 @@ try {
   });
   if (!(await page.locator("iframe").count()))
     throw Error(await page.locator("#boot-detail").innerText());
+  async function dismissRules() {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("heading", { name: "Пример правил" }).waitFor();
+    assert.equal(await dialog.locator("strong").innerText(), "Важно");
+    assert.equal(await dialog.locator("script,img,a").count(), 0);
+    await dialog.getByRole("button", { name: "Понятно" }).click();
+    await page.waitForFunction(
+      () => localStorage.getItem("oc:rules:" + window.ocProfile) === "1",
+    );
+    assert.equal(await page.locator("dialog").count(), 0);
+  }
+  await dismissRules();
+  assert.equal((await page.locator("iframe").boundingBox()).y, 0);
   const frame = page.frameLocator("iframe");
   const info = await page.evaluate(async () => {
     const r = await window.guestFetch(
@@ -111,7 +131,6 @@ try {
     .waitFor({ timeout: 120000 });
   assert.equal(await page.evaluate(() => window.picked), true);
   assert.match(await page.evaluate(() => window.pickerId), /^[0-9a-f]{32}$/);
-  await page.getByText(/Объектов при подключении: 1/).waitFor();
   await page.evaluate(async () => {
     const dir = await (
       await navigator.storage.getDirectory()
@@ -143,8 +162,20 @@ try {
     JSON.parse(models).data.map((m) => [m.providerID, m.id]),
     [["internaltest", "local-test"]],
   );
+  const connected = await page.evaluate(async () => {
+    const url = new URL("/api/integration", location.origin);
+    url.searchParams.set("location[directory]", "/workspace");
+    const res = await window.guestFetch(
+      new Request(url, { signal: AbortSignal.timeout(15000) }),
+    );
+    const { data } = await res.json();
+    return data
+      .find((entry) => entry.id === "internaltest")
+      ?.connections.some((c) => c.type === "env" && c.name === "API_KEY");
+  });
+  assert.equal(connected, true, "SDK did not connect via API_KEY");
   console.log(
-    "Configured model, Bash deletion and server responsiveness verified",
+    "Configured model via API_KEY, Bash deletion and server responsiveness verified",
   );
   const files = await page.evaluate(async () => {
     const get = async (path) => {
@@ -213,6 +244,7 @@ try {
   });
   if (!(await page.locator("iframe").count()))
     throw Error(await page.locator("#boot-detail").innerText());
+  await dismissRules();
   const second = page.frames().find((frame) => frame !== page.mainFrame());
   await second
     .getByText("Добавить проект", { exact: true })
@@ -225,20 +257,15 @@ try {
     ),
     [next],
   );
-  console.log("Mount trace", [...stages]);
-  for (const stage of [
-    "picker.selected",
-    "permission.current",
-    "storage.switched",
-    "browser.list.done",
-    "wasmer.readDir.done",
-    "opencode.list.headers",
-    "compare",
-    "verified",
-    "end",
-  ])
-    assert.ok(stages.has(stage), stage);
   console.log("New login has a private home and no previous project");
+  await page.reload();
+  await page.locator("iframe").waitFor({ timeout: 120000 });
+  assert.equal(await page.locator("dialog").count(), 0);
+  await page.goto(new URL("/?keep=1&reset=true#section", target).href);
+  await page.locator("iframe").waitFor({ timeout: 120000 });
+  await dismissRules();
+  assert.equal(page.url(), new URL("/?keep=1#section", target).href);
+  console.log("Rules, reload and reset verified");
 } finally {
   await browser.close();
 }

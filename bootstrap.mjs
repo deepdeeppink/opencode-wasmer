@@ -13,20 +13,34 @@ async function optional(path, fallback) {
   }
 }
 
-export async function makePackage(login, dir) {
+export async function makePackage(login, dir, email) {
   const account = identity(login);
   const defaults = JSON.parse(
     await optional(resolve(dir, "opencode.json"), "{}"),
   );
   const pem = await optional(resolve(dir, "roots.pem"), "");
+  const rules = await optional(resolve(dir, "rules.md"));
   const generate = await optional(resolve(dir, "generate.mjs"), "");
   const base = { config: defaults, ca: pem };
-  const { config, ca: bundle } = generate
+  const {
+    config,
+    ca: bundle,
+    env = {},
+  } = generate
     ? await (
         await import(pathToFileURL(resolve(dir, "generate.mjs")))
-      ).default(account, base)
+      ).default({ ...account, email }, base)
     : base;
   if (typeof bundle !== "string") throw Error("Invalid CA bundle");
+  if (
+    !env ||
+    typeof env !== "object" ||
+    Array.isArray(env) ||
+    Object.keys(env).some((key) => key !== "API_KEY") ||
+    (env.API_KEY !== undefined &&
+      (typeof env.API_KEY !== "string" || env.API_KEY.includes("\0")))
+  )
+    throw Error("Invalid guest environment");
   if (!config || typeof config !== "object" || Array.isArray(config))
     throw Error("Invalid OpenCode configuration");
   const blocks =
@@ -51,6 +65,8 @@ export async function makePackage(login, dir) {
     version: 1,
     login,
     config: { username: account.user, ...config },
+    env: env.API_KEY ? { API_KEY: env.API_KEY } : {},
+    rules,
     ca,
   };
 }
@@ -67,17 +83,23 @@ export function endpoint({
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     res.setHeader("X-Content-Type-Options", "nosniff");
     if (!["GET", "HEAD"].includes(req.method)) return res.writeHead(405).end();
-    const login = req.headers["remote-user"] || localLogin || "user";
+    const remoteUser = req.headers["remote-user"];
+    const login = remoteUser || localLogin || "user";
     try {
       res.setHeader("X-OC-Profile", identity(login).profile);
     } catch {
       return res.writeHead(401, { "X-OC-Bootstrap-Error": "identity" }).end();
     }
     if (req.method === "HEAD") return res.end();
+    // Keep the address server-side. Never issue keys to the shared fallback
+    // profile, or pick an address from a combined header with multiple values.
+    const address = remoteUser && req.headers["remote-email"]?.trim();
+    const email =
+      address && /^[^\s,@<>]+@[^\s,@<>]+$/.test(address) ? address : undefined;
     try {
       res.end(
         JSON.stringify({
-          ...(await makePackage(login, dir)),
+          ...(await makePackage(login, dir, email)),
           title: title?.trim() || undefined,
         }),
       );

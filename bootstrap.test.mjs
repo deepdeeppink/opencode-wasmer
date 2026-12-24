@@ -1,13 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rootCertificates } from "node:tls";
 import { X509Certificate } from "node:crypto";
 import { endpoint, makePackage } from "./bootstrap.mjs";
 import { identity } from "./identity.js";
+
+async function listen(t, handler) {
+  const server = createServer(handler);
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  return "http://127.0.0.1:" + server.address().port;
+}
 
 test("domain names do not collide and cannot escape home", () => {
   assert.equal(identity("fc\\fedorovda").home, "/home/fedorovda");
@@ -18,13 +25,8 @@ test("domain names do not collide and cannot escape home", () => {
 test("trusted proxy, dynamic config and CA validation", async (t) => {
   const dir = await mkdtemp(join(tmpdir(), "oc-test-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const server = createServer(endpoint({ dir }));
-  await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  t.after(() => server.close());
-  const get = (headers) =>
-    fetch("http://127.0.0.1:" + server.address().port + "/bootstrap.json", {
-      headers,
-    });
+  const url = (await listen(t, endpoint({ dir }))) + "/bootstrap.json";
+  const get = (headers) => fetch(url, { headers });
   for (const headers of [{}, { "Remote-User": "" }]) {
     const fallback = await get(headers);
     assert.equal(fallback.status, 200);
@@ -59,4 +61,98 @@ test("trusted proxy, dynamic config and CA validation", async (t) => {
   assert.match(result.ca, /BEGIN CERTIFICATE/);
   await writeFile(join(dir, "roots.pem"), "-----BEGIN PRIVATE KEY-----");
   await assert.rejects(makePackage("demo", dir));
+});
+
+test("per-login guest key and Markdown stay separate from the persisted config", async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "oc-test-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await writeFile(join(dir, "rules.md"), "# Правила\n");
+  await writeFile(
+    join(dir, "generate.mjs"),
+    `
+    export default ({login}, base) => ({
+      ...base,
+      env: {
+        demo: {API_KEY:"user-test-key"},
+        broken: {HOME:"/home/other"},
+        invalid: {API_KEY:42}
+      }[login]
+    })
+  `,
+  );
+  const result = await makePackage("demo", dir);
+  assert.deepEqual(result.env, { API_KEY: "user-test-key" });
+  assert.deepEqual(result.config, { username: "demo" });
+  assert.equal(result.rules, "# Правила\n");
+  assert.deepEqual((await makePackage("user", dir)).env, {});
+  await assert.rejects(makePackage("broken", dir), /Invalid guest environment/);
+  await assert.rejects(
+    makePackage("invalid", dir),
+    /Invalid guest environment/,
+  );
+  await writeFile(join(dir, "rules.md"), "");
+  assert.equal((await makePackage("user", dir)).rules, "");
+});
+
+test("example generator looks up the verified email on each GET, never on HEAD", async (t) => {
+  const requests = [];
+  const api = await listen(t, async (req, res) => {
+    let body = "";
+    for await (const chunk of req) body += chunk;
+    const data = JSON.parse(body);
+    requests.push([req.method, data]);
+    if (data.email === "failed@example.org") return res.writeHead(503).end();
+    res.setHeader("Content-Type", "application/json");
+    const apiKey =
+      data.email === "empty@example.org" ? " " : "test-" + requests.length;
+    res.end(JSON.stringify({ apiKey }));
+  });
+  const dir = await mkdtemp(join(tmpdir(), "oc-api-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const source = await readFile(
+    new URL("./bootstrap.example/generate.mjs", import.meta.url),
+    "utf8",
+  );
+  await writeFile(
+    join(dir, "generate.mjs"),
+    source.replace('const keyUrl = "";', 'const keyUrl = "' + api + '";'),
+  );
+  const url = (await listen(t, endpoint({ dir }))) + "/bootstrap.json";
+  const headers = {
+    "Remote-User": "fc\\demo",
+    "Remote-Email": "alias@example.org",
+  };
+  await fetch(url, { headers, method: "HEAD" });
+  for (const partial of [
+    { "Remote-Email": headers["Remote-Email"] },
+    { "Remote-User": headers["Remote-User"] },
+    { ...headers, "Remote-Email": "a@a.test,b@b.test" },
+    { ...headers, "Remote-Email": "invalid" },
+  ]) {
+    const result = await (await fetch(url, { headers: partial })).json();
+    assert.deepEqual(result.env, {});
+  }
+  assert.equal(requests.length, 0);
+  for (const [index, email] of [
+    "alias@example.org",
+    "other@example.org",
+    "alias@example.org",
+  ].entries()) {
+    const result = await (
+      await fetch(url, { headers: { ...headers, "Remote-Email": email } })
+    ).json();
+    assert.deepEqual(requests[index], ["POST", { email }]);
+    assert.equal(result.login, "fc\\demo");
+    assert.equal(result.email, undefined);
+    assert.deepEqual(result.config, { username: "demo" });
+    assert.deepEqual(result.env, { API_KEY: "test-" + (index + 1) });
+  }
+  await assert.rejects(
+    makePackage("demo", dir, "failed@example.org"),
+    /Key API HTTP 503/,
+  );
+  await assert.rejects(
+    makePackage("demo", dir, "empty@example.org"),
+    /Missing apiKey/,
+  );
 });

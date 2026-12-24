@@ -14,6 +14,7 @@ try {
     title: "Корпоративный OpenCode",
     login: "fc\\fedorovda",
     config: { model: "first" },
+    env: { API_KEY: "guest-1" },
     ca,
   };
   await page.route("**/bootstrap.json", (route) =>
@@ -41,6 +42,13 @@ try {
                 dir === "/home/user" ? "/home/fedorovda" : "/home/user",
               ),
               !!ca && fs.readFileSync(ca, "utf8").includes("BEGIN CERTIFICATE"),
+              process.env.API_KEY === undefined
+                ? "absent"
+                : process.env.API_KEY === "guest-1"
+                  ? "first"
+                  : process.env.API_KEY === "guest-2"
+                    ? "rotated"
+                    : "unexpected",
             ]),
           );
           fs.writeFileSync(path, JSON.stringify({ model: "custom" }));
@@ -52,13 +60,24 @@ try {
     await page.goto(new URL(query || origin, origin).href);
     await page.locator("#retry-button").waitFor({ timeout: 90000 });
     assert.equal(await page.title(), pkg.title);
-    if (query.endsWith("=true"))
+    if (query.includes("reset=true"))
       assert.equal(new URL(page.url()).search, "?keep=1");
     const result = await page.locator("#boot-detail").innerText();
     const user = pkg.login.split("\\").at(-1);
     assert.ok(
       result.includes(
-        JSON.stringify(["/home/" + user, model, [user], false, expectCA]),
+        JSON.stringify([
+          "/home/" + user,
+          model,
+          [user],
+          false,
+          expectCA,
+          pkg.env?.API_KEY === "guest-1"
+            ? "first"
+            : pkg.env?.API_KEY === "guest-2"
+              ? "rotated"
+              : "absent",
+        ]),
       ),
       result,
     );
@@ -77,9 +96,15 @@ try {
     console.log(pkg.login, model, expectCA);
   }
   await check("first", true);
-  pkg = { ...pkg, login: "user", config: { model: "separate" }, ca: "" };
+  pkg = {
+    ...pkg,
+    login: "user",
+    config: { model: "separate" },
+    ca: "",
+    env: {},
+  };
   await check("separate", false);
-  pkg = { ...pkg, login: "fc\\fedorovda" };
+  pkg = { ...pkg, login: "fc\\fedorovda", env: { API_KEY: "guest-2" } };
   await check("custom", false);
   // Delete only the isolated test profile in a new disposable browser context.
   await page.evaluate(async () => {
@@ -91,14 +116,14 @@ try {
   pkg = {
     ...pkg,
     login: "other\\fedorovda",
+    env: {},
     config: { model: "other" },
     ca: "",
   };
   await check("other", false);
   pkg = { ...pkg, login: "fc\\fedorovda", config: { model: "new-default" } };
-  await check("custom", false, "?update_configuration=false");
-  for (const name of ["update_configuration", "update_configuraion"])
-    await check("new-default", false, "?keep=1&" + name + "=true");
+  await check("custom", false, "?reset=false");
+  await check("new-default", false, "?keep=1&reset=true");
 } finally {
   await browser.close();
 }

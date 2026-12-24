@@ -1,8 +1,7 @@
-import { mountTrace, failure } from "./mount-trace.js";
 import { findWorkspaceFiles } from "./workspace-find.js";
 import { workspace } from "./workspace.js";
 import { installFile } from "./browser-storage.js";
-export async function startWeb(box) {
+export async function startWeb(box, onReady) {
   const detail = document.querySelector("#boot-detail");
   await Promise.all(
     ["sql-wasm.wasm", "guest.cjs"].map(async (name) => {
@@ -19,136 +18,14 @@ export async function startWeb(box) {
   const proc = await box
     .command(box.refs.node, ["/runtime/guest.cjs"], { cwd: "/workspace" })
     .spawn({ stdin: "pipe", outputBytes: 16777216 });
-  const status = document.createElement("button");
-  status.style.cssText =
-    "position:fixed;top:0;left:0;width:100%;height:28px;border:0;background:#fff2cf;color:#694300;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis";
-  status.textContent =
-    "/workspace · Временная папка — подключить папку компьютера";
-  status.onclick = () => void window.mountProject("status");
-  console.log("[mount] init", { target: "/workspace", temporary: true });
-  let verified = false;
-  window.mountProject = async (source = "OpenCode") => {
-    const log = mountTrace();
-    log("start", {
-      source,
-      secure: isSecureContext,
-      picker: typeof window.showDirectoryPicker,
-      activation: navigator.userActivation?.isActive,
-      visible: document.visibilityState,
-      isolated: crossOriginIsolated,
-      mounted: !!workspace.mounted,
-      verified,
-      busy: !!workspace.trace,
-      pendingRequests: pending.size,
-    });
-    if (workspace.trace) {
-      log("busy");
-      log.stop();
-      return null;
-    }
-    workspace.trace = log;
+  window.mountProject = async () => {
+    if (workspace.pending) return null;
     try {
-      if (!workspace.mounted) await workspace.attach(log);
-      if (verified) {
-        log("reuse", { folder: workspace.name });
-        return "/workspace";
-      }
-      status.textContent =
-        workspace.name + " · Проверяем /workspace в OpenCode…";
-      const names = new Set();
-      log("browser.list.start", { folder: workspace.name });
-      let directories = 0;
-      for await (const [name, handle] of workspace.volume.root) {
-        names.add(name);
-        if (handle.kind === "directory") directories++;
-        if (names.size % 1000 === 0)
-          log("browser.list.progress", { count: names.size });
-      }
-      log("browser.list.done", {
-        count: names.size,
-        directories,
-        files: names.size - directories,
-        sample: Array.from(names).slice(0, 50),
-      });
-      log("opencode.list.start", {
-        endpoint: "/api/fs/list",
-        directory: "/workspace",
-        timeoutMs: 20000,
-        pendingRequests: pending.size,
-      });
-      const response = await window.guestFetch(
-        new Request(
-          location.origin +
-            "/api/fs/list?path=.&location%5Bdirectory%5D=%2Fworkspace",
-          { signal: AbortSignal.timeout(20000) },
-        ),
-      );
-      log("opencode.list.headers", {
-        status: response.status,
-        contentType: response.headers.get("content-type"),
-      });
-      if (!response.ok) throw Error("OpenCode HTTP " + response.status);
-      const { data, location: resolved } = await response.json();
-      const paths = new Set(data.map((e) => e.path));
-      const missing = Array.from(names).filter((n) => !paths.has(n));
-      const extra = Array.from(paths).filter((n) => !names.has(n));
-      log("compare", {
-        directory: resolved?.directory,
-        browser: names.size,
-        opencode: data.length,
-        matched: names.size - missing.length,
-        missing: missing.length,
-        extra: extra.length,
-        missingSample: missing.slice(0, 50),
-        extraSample: extra.slice(0, 50),
-      });
-      const visible = data.filter((entry) => names.has(entry.path));
-      if (names.size && !visible.length)
-        throw Error("OpenCode не видит содержимое выбранной папки");
-      verified = true;
-      log("verified", {
-        folder: workspace.name,
-        target: "/workspace",
-        exactMatch: !missing.length && !extra.length,
-      });
-      status.style.background = "#def5e6";
-      status.style.color = "#135834";
-      status.textContent =
-        workspace.name +
-        " → /workspace · Объектов при подключении: " +
-        visible.length;
-      status.title = "Показать текущее содержимое папки на диске";
-      status.onclick = async () => {
-        try {
-          const entries = [];
-          for await (const [name, handle] of workspace.volume.root) {
-            entries.push(name + (handle.kind === "directory" ? "/" : ""));
-            if (entries.length > 50) break;
-          }
-          alert(
-            workspace.name +
-              "\n" +
-              (entries.slice(0, 50).join("\n") || "Папка пуста") +
-              (entries.length > 50 ? "\n…" : ""),
-          );
-        } catch (e) {
-          alert(e.message);
-        }
-      };
+      if (!workspace.mounted) await workspace.attach();
       return "/workspace";
     } catch (e) {
-      log(e.cancelled ? "cancelled" : "failed", failure(e));
-      log.stop();
-      if (workspace.mounted)
-        status.textContent =
-          workspace.name +
-          " · Подключение не подтверждено — повторить проверку";
       if (!e.cancelled) alert(e.message);
       return null;
-    } finally {
-      log.stop();
-      workspace.trace = null;
-      log("end", { mounted: !!workspace.mounted, verified });
     }
   };
   let info;
@@ -254,16 +131,15 @@ export async function startWeb(box) {
         const m = JSON.parse(line.slice(4));
         if (m.stage) {
           detail.textContent = m.stage;
-          console.log(m.stage);
         }
         if (m.stage === "OpenCode ready") {
           const frame = document.createElement("iframe");
           frame.title = "OpenCode";
-          frame.style =
-            "position:fixed;inset:28px 0 0;width:100%;height:calc(100% - 28px);border:0";
+          frame.style = "position:fixed;inset:0;width:100%;height:100%;border:0";
           frame.src = "/opencode/index.html";
-          document.body.append(status, frame);
+          document.body.append(frame);
           document.querySelector(".boot-screen").style.display = "none";
+          onReady();
         }
         pending.get(m.id)?.(m);
       }

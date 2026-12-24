@@ -226,20 +226,10 @@ export async function installStorage(workspace) {
         : request.mount === 3
           ? workspace.runtime
           : workspace.volume;
-    const trace =
-      request.mount === 1 && request.method === "readDir"
-        ? workspace.trace
-        : null;
-    trace?.("wasmer.readDir.queued", { path: request.args?.[0] });
     enqueue(async () => {
-      trace?.("wasmer.readDir.start");
       try {
         if (![1, 2, 3].includes(request.mount)) fail("EACCES", "Unknown mount");
         const value = await volume.request(request.method, request.args);
-        trace?.("wasmer.readDir.done", {
-          count: value.length,
-          sample: value.slice(0, 50).map((e) => e.name),
-        });
         if (
           request.mount === 2 &&
           ["rename", "write", "setLen", "remove", "mkdir"].includes(
@@ -251,7 +241,6 @@ export async function installStorage(workspace) {
         }
         respondToHostFileSystem(request, { value });
       } catch (e) {
-        trace?.("wasmer.readDir.error", { name: e.name, message: e.message });
         respondToHostFileSystem(request, {
           error: {
             code:

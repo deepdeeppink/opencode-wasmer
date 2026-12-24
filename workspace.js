@@ -35,7 +35,7 @@ export const workspace = {
     void navigator.storage.persist?.().catch(() => {});
     this.enqueueStorage = await installStorage(this);
   },
-  async attach(log) {
+  async attach() {
     if (this.pending)
       throw Error(text("Подключение уже выполняется", "Mount in progress"));
     if (!window.showDirectoryPicker)
@@ -46,7 +46,7 @@ export const workspace = {
         ),
       );
     // Share the actual operation so callers wait for success or the same failure.
-    this.pending = this.selectFolder(log);
+    this.pending = this.selectFolder();
     try {
       await this.pending;
     } finally {
@@ -59,18 +59,13 @@ export const workspace = {
       " → /workspace"
     );
   },
-  async selectFolder(log) {
+  async selectFolder() {
     // Open synchronously while the submit gesture is still active.
-    const dir = await pickWritableDirectory(this.pickerId, log);
-    log("storage.queued");
+    const dir = await pickWritableDirectory(this.pickerId);
     // Keep the picker outside the guest I/O queue. Switch only after
     // access was granted and all earlier filesystem requests have finished.
     await this.enqueueStorage(async () => {
-      log("storage.acquired", { openDescriptors: this.volume.files.size });
-      const occupied =
-        !this.mounted && !(await this.volume.root.keys().next()).done;
-      log("temporary.checked", { occupied });
-      if (occupied)
+      if (!this.mounted && !(await this.volume.root.keys().next()).done)
         throw Error(
           text(
             "Временный /workspace не пуст. Сохраните файлы и освободите его перед mount.",
@@ -80,11 +75,6 @@ export const workspace = {
       this.volume.replaceRoot(dir);
       this.mounted = true;
       this.name = dir.name;
-      log("storage.switched", {
-        folder: this.name,
-        target: "/workspace",
-        sameHandle: this.volume.root === dir,
-      });
     });
   },
 };

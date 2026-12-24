@@ -57,6 +57,7 @@ async function provision({ runtime, packages }, account, pkg) {
     packages,
     network: await networkConfig(),
     env: {
+      ...(pkg.env?.API_KEY ? { API_KEY: pkg.env.API_KEY } : {}),
       PATH: "/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin",
       HOME: account.home,
       USER: account.user,
@@ -144,7 +145,19 @@ async function start() {
       { ifAvailable: true },
       async (lock) => {
         if (!lock) throw Error("OpenCode is already running in another tab.");
-        return startWeb(await provision(loaded, account, pkg));
+        const url = new URL(location.href);
+        const reset = url.searchParams.get("reset") === "true";
+        const box = await provision(loaded, account, { ...pkg, reset });
+        const rulesKey = "oc:rules:" + account.profile;
+        if (reset) {
+          localStorage.removeItem(rulesKey);
+          url.searchParams.delete("reset");
+          history.replaceState(history.state, "", url);
+        }
+        const showRules = localStorage.getItem(rulesKey)
+          ? null
+          : (await import("./rules.js")).showRules;
+        return startWeb(box, () => showRules?.(pkg.rules, rulesKey));
       },
     );
   } catch (error) {
