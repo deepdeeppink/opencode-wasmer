@@ -21,31 +21,23 @@ APP_TITLE задаёт заголовок вкладки при загрузке
 
 Сервер получает `Remote-User` и `Remote-Email` от Authelia через [доверенный прокси](#доверенный-прокси). Логин определяет профиль и каталог. Почта передаётся только в серверный генератор. При отсутствии логина или одного корректного адреса пример запускает среду без ключа. Адрес не вычисляется из логина.
 
-В [generate.mjs](bootstrap.example/generate.mjs) или в [ConfigMap opencode-defaults](kubernetes/deploy.yaml) укажите HTTPS-адрес внутреннего API в `keyUrl`. В поставляемых примерах он пустой, поэтому запросы отключены. Код ниже предполагает POST с телом `{"email":"name@example.org"}` и ответ `{"apiKey":"…"}`. Подстройте формат и авторизацию запроса под свой сервис. Сервис должен проверять полномочия вызывающего сервера. Если ему нужен внутренний CA, настройте доверие к нему для серверного Node.js. Гостевой `roots.pem` сам по себе на этот запрос не влияет.
+### Настройка Windmill
 
-```js
-const keyUrl = "https://keys.example.org/v1/key";
+[Генератор](bootstrap.example/generate.mjs) включён в [ConfigMap opencode-defaults](kubernetes/deploy.yaml). В контейнере `wasmer` настройте три переменные.
 
-export default async function generate({ email }, { config, ca }) {
-  if (!keyUrl || !email) return { config, ca };
+| Переменная | Значение |
+| --- | --- |
+| `WINDMILL_KEY_URL` | Полный HTTPS-адрес задания без параметров, например `https://windmill.example.org/api/w/demo/jobs/run_wait_result/p/f/demo/get_api_key`. Пустое значение отключает запросы. |
+| `WINDMILL_API_KEY` | Служебный токен из ключа `WINDMILL_API_KEY` в Secret `opencode-windmill` того же namespace. При включённом запросе за ключом токен обязателен. |
+| `NODE_EXTRA_CA_CERTS` | В манифесте указан путь `/etc/opencode/roots.pem`. Для внутреннего CA добавьте доверенные сертификаты в `roots.pem` в ConfigMap. |
 
-  const response = await fetch(keyUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ email }),
-    redirect: "error",
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) throw new Error(`Key API HTTP ${response.status}`);
+При каждом GET `/bootstrap.json` сервер вызывает задание через GET с заголовками `Authorization: Bearer …` и `x-mcp-email`. Параметр `payload` содержит закодированный в Base64 пустой объект. Параметр `include_header=x-mcp-email` передаёт адрес в [задание Windmill](https://www.windmill.dev/docs/core_concepts/webhooks#request-headers). Запросы HEAD для проверки профиля за ключом не обращаются. Серверный запрос идёт напрямую, без WISP.
 
-  const { apiKey } = await response.json();
-  if (typeof apiKey !== "string" || !apiKey.trim())
-    throw new Error("Missing apiKey");
-  return { config, ca, env: { API_KEY: apiKey.trim() } };
-}
-```
+Задание должно вернуть JSON `{"data":"…"}` с непустым ключом модели. В WASM передаётся только этот ключ как `API_KEY`. Служебный токен остаётся на сервере. После изменения Secret, сертификатов или генератора перезапустите под.
 
-Этот запрос делает сервер при GET `/bootstrap.json`. Проверки профиля через HEAD не запрашивают ключ. Если настроенный сервис недоступен, вернул ошибку или пустой ключ, запуск завершается ошибкой bootstrap. Старый ключ повторно не используется генератором.
+При ошибке откройте журнал контейнера `wasmer` и найдите строку `[windmill]`. Этап `fetch` сопровождается доступным кодом сетевой ошибки или ошибки TLS. `HTTP 302` означает перенаправление, которому генератор не следует. `JSON` означает ошибку чтения ответа, `null` или `missing data` указывают на отсутствие ключа. Генератор не выводит адрес почты, заголовки и тело ответа.
+
+### Настройка провайдера
 
 Укажите `"env": ["API_KEY"]` в описании провайдера и удалите `options.apiKey`. Сохраните имеющиеся адрес и модели. Пример фрагмента `opencode.json` для OpenAI-совместимого API.
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
+import { copyFile, mkdtemp, writeFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { rootCertificates } from "node:tls";
@@ -94,28 +94,41 @@ test("per-login guest key and Markdown stay separate from the persisted config",
   assert.equal((await makePackage("user", dir)).rules, "");
 });
 
-test("example generator looks up the verified email on each GET, never on HEAD", async (t) => {
+test("Windmill looks up the verified email on each GET, never on HEAD", async (t) => {
   const requests = [];
-  const api = await listen(t, async (req, res) => {
-    let body = "";
-    for await (const chunk of req) body += chunk;
-    const data = JSON.parse(body);
-    requests.push([req.method, data]);
-    if (data.email === "failed@example.org") return res.writeHead(503).end();
+  const api = await listen(t, (req, res) => {
+    const email = req.headers["x-mcp-email"];
+    const query = new URL(req.url, "http://localhost").searchParams;
+    requests.push([
+      req.method,
+      email,
+      req.headers.authorization,
+      Object.fromEntries(query),
+    ]);
+    if (email === "failed@example.org") return res.writeHead(503).end();
+    if (email === "redirect@example.org")
+      return res.writeHead(302, { Location: "/login" }).end();
     res.setHeader("Content-Type", "application/json");
-    const apiKey =
-      data.email === "empty@example.org" ? " " : "test-" + requests.length;
-    res.end(JSON.stringify({ apiKey }));
+    if (email === "null@example.org") return res.end("null");
+    if (email === "invalid@example.org") return res.end("private-response");
+    const data =
+      email === "empty@example.org" ? " " : "test-" + requests.length;
+    res.end(JSON.stringify({ data }));
   });
+  for (const name of ["WINDMILL_KEY_URL", "WINDMILL_API_KEY"]) {
+    const saved = process.env[name];
+    t.after(() => {
+      if (saved === undefined) delete process.env[name];
+      else process.env[name] = saved;
+    });
+  }
+  process.env.WINDMILL_KEY_URL = api + "/job";
+  process.env.WINDMILL_API_KEY = "fixture-token";
   const dir = await mkdtemp(join(tmpdir(), "oc-api-"));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const source = await readFile(
+  await copyFile(
     new URL("./bootstrap.example/generate.mjs", import.meta.url),
-    "utf8",
-  );
-  await writeFile(
     join(dir, "generate.mjs"),
-    source.replace('const keyUrl = "";', 'const keyUrl = "' + api + '";'),
   );
   const url = (await listen(t, endpoint({ dir }))) + "/bootstrap.json";
   const headers = {
@@ -141,18 +154,47 @@ test("example generator looks up the verified email on each GET, never on HEAD",
     const result = await (
       await fetch(url, { headers: { ...headers, "Remote-Email": email } })
     ).json();
-    assert.deepEqual(requests[index], ["POST", { email }]);
+    assert.deepEqual(requests[index], [
+      "GET",
+      email,
+      "Bearer fixture-token",
+      {
+        payload: "e30=",
+        include_header: "x-mcp-email",
+      },
+    ]);
+    assert.ok(!JSON.stringify(result).includes("fixture-token"));
     assert.equal(result.login, "fc\\demo");
     assert.equal(result.email, undefined);
     assert.deepEqual(result.config, { username: "demo" });
     assert.deepEqual(result.env, { API_KEY: "test-" + (index + 1) });
   }
+  const logs = [];
+  t.mock.method(console, "error", (...args) => logs.push(args.join(" ")));
+  for (const [name, stage] of [
+    ["failed", "HTTP 503"],
+    ["redirect", "HTTP 302"],
+    ["empty", "missing data"],
+    ["null", "null"],
+    ["invalid", "JSON"],
+  ]) {
+    await assert.rejects(makePackage("demo", dir, name + "@example.org"));
+    assert.ok(logs.at(-1).startsWith("[windmill] " + stage + " "));
+  }
+  assert.equal(requests.length, 8);
+  delete process.env.WINDMILL_API_KEY;
   await assert.rejects(
-    makePackage("demo", dir, "failed@example.org"),
-    /Key API HTTP 503/,
+    makePackage("demo", dir, "alias@example.org"),
+    /Missing Windmill token/,
   );
-  await assert.rejects(
-    makePackage("demo", dir, "empty@example.org"),
-    /Missing apiKey/,
+  process.env.WINDMILL_KEY_URL = "";
+  assert.deepEqual(
+    (await makePackage("demo", dir, "alias@example.org")).env,
+    {},
+  );
+  assert.equal(requests.length, 8);
+  assert.doesNotMatch(
+    logs.join(" "),
+    /fixture-token|private-response|@example.org/,
   );
 });
