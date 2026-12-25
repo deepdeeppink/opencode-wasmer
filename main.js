@@ -1,4 +1,5 @@
 import { identity } from "./identity.js";
+import { finishSignIn, watchProfile } from "./profile.js";
 import { LoadingScreen } from "./loader/loading-screen.ts";
 import "./loader/loading.css";
 import { workspace } from "./workspace.js";
@@ -77,40 +78,10 @@ async function provision({ runtime, packages }, account, pkg) {
   return sandbox;
 }
 
-// Revalidate the server identity before revealing a previously hidden tab.
-// Reloading tears down the old Wasmer workers, folder handles and UI together.
-function watchProfile(profile) {
-  const channel = new BroadcastChannel("oc:account");
-  let pending;
-  function check() {
-    document.documentElement.style.visibility = "hidden";
-    if (pending) return pending;
-    pending = fetch("/bootstrap.json", {
-      method: "HEAD",
-      cache: "no-store",
-      redirect: "error",
-      signal: AbortSignal.timeout(8000),
-    })
-      .then((response) => {
-        if (!response.ok || response.headers.get("X-OC-Profile") !== profile)
-          throw Error("Session changed");
-        if (!document.hidden) document.documentElement.style.visibility = "";
-        pending = null;
-      })
-      .catch(() => location.reload());
-    return pending;
-  }
-  channel.onmessage = () => void check();
-  channel.postMessage("check");
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden) document.documentElement.style.visibility = "hidden";
-    else void check();
-  });
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) void check();
-  });
-}
 async function start() {
+  // The protected sign-in tab must never request guest keys or take the DB lock.
+  if (new URLSearchParams(location.search).has("reauth"))
+    return finishSignIn(info);
   try {
     loading.reset(names);
     const response = await fetch("/bootstrap.json", {

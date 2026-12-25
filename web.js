@@ -1,4 +1,5 @@
 import { findWorkspaceFiles } from "./workspace-find.js";
+import { PROJECT_ROOT } from "./projects.js";
 import { workspace } from "./workspace.js";
 import { installFile } from "./browser-storage.js";
 export async function startWeb(box, onReady) {
@@ -16,13 +17,12 @@ export async function startWeb(box, onReady) {
   );
   detail.textContent = "Starting OpenCode…";
   const proc = await box
-    .command(box.refs.node, ["/runtime/guest.cjs"], { cwd: "/workspace" })
+    .command(box.refs.node, ["/runtime/guest.cjs"], { cwd: PROJECT_ROOT })
     .spawn({ stdin: "pipe", outputBytes: 16777216 });
   window.mountProject = async () => {
     if (workspace.pending) return null;
     try {
-      if (!workspace.mounted) await workspace.attach();
-      return "/workspace";
+      return await workspace.attach();
     } catch (e) {
       if (!e.cancelled) alert(e.message);
       return null;
@@ -41,18 +41,18 @@ export async function startWeb(box, onReady) {
     const path = url.pathname.replace(/^\/opencode\//, "/") + url.search;
     if (url.origin !== location.origin || !path.startsWith("/api/"))
       throw Error("Invalid API path");
-    if (
-      request.method === "GET" &&
-      workspace.mounted &&
-      path.split("?")[0] === "/api/fs/find" &&
-      (url.searchParams.get("location[directory]") ?? "/workspace") ===
-        "/workspace"
-    )
-      return findWorkspaceFiles(
-        workspace.volume.root,
-        url.searchParams,
-        request.signal,
-      );
+    if (request.method === "GET" && path.split("?")[0] === "/api/fs/find") {
+      const directory = url.searchParams.get("location[directory]");
+      if (directory?.startsWith(PROJECT_ROOT + "/")) {
+        const relative = directory.slice(PROJECT_ROOT.length + 1);
+        if (workspace.projects.mounts.get(relative.split("/")[0]))
+          return findWorkspaceFiles(
+            await workspace.volume.lookup(relative),
+            url.searchParams,
+            request.signal,
+          );
+      }
+    }
     // Server capabilities are fixed for the lifetime of this guest.
     const isInfo = request.method === "GET" && path === "/api/info";
     if (isInfo && info) return Response.json(info);
@@ -135,7 +135,8 @@ export async function startWeb(box, onReady) {
         if (m.stage === "OpenCode ready") {
           const frame = document.createElement("iframe");
           frame.title = "OpenCode";
-          frame.style = "position:fixed;inset:0;width:100%;height:100%;border:0";
+          frame.style =
+            "position:fixed;inset:0;width:100%;height:100%;border:0";
           frame.src = "/opencode/index.html";
           document.body.append(frame);
           document.querySelector(".boot-screen").style.display = "none";

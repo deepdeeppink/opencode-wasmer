@@ -35,7 +35,7 @@ export async function findWorkspaceFiles(root, params, signal) {
 
   function result() {
     return Response.json({
-      location: { directory: "/workspace" },
+      location: { directory: params.get("location[directory]") },
       data: data.slice(0, limit).map(({ path, type }) => ({ path, type })),
     });
   }

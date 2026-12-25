@@ -43,32 +43,35 @@ async function change(handle, operation, keepExistingData = true) {
 // Protocol: wasmer-sdk/js/bindgen/src/host_filesystem.rs. Each descriptor
 // retains a handle, never a File snapshot. Each read obtains current bytes.
 export class DirectoryVolume {
-  constructor(root, { virtualTimes = false } = {}) {
+  constructor(root, { virtualTimes = false, mounts } = {}) {
     // Emulate timestamps only for the private home. Never do this
     // for a user-selected folder whose timestamps the browser owns.
     if (virtualTimes) this.times = new Map();
     this.root = root;
+    this.mounts = mounts;
     this.files = new Map();
     this.next = 1;
   }
-  replaceRoot(root) {
-    // Keep the counter monotonic so a stale descriptor cannot refer to
-    // an unrelated file in the next project, even after a delayed close.
-    this.files.clear();
-    this.times?.clear();
-    this.root = root;
+  resolve(path) {
+    const names = parts(path);
+    if (!this.mounts?.has(names[0])) return { root: this.root, names };
+    const root = this.mounts.get(names.shift());
+    // Reserve offline paths, so old sessions cannot accidentally write to
+    // a temporary directory in place of a project after a reload.
+    if (!root) fail("ENOENT", "Project is not mounted");
+    return { root, names };
   }
-  async parent(path) {
-    const names = parts(path),
-      name = names.pop();
-    if (!name) fail("EACCES", "Cannot change workspace root");
-    let dir = this.root;
+  async parent({ root, names }) {
+    const name = names.pop();
+    if (!name) fail("EBUSY", "Cannot change a mount point");
+    let dir = root;
     for (const part of names) dir = await dir.getDirectoryHandle(part);
     return [dir, name];
   }
   async lookup(path) {
-    if (!parts(path).length) return this.root;
-    const [dir, name] = await this.parent(path);
+    const target = this.resolve(path);
+    if (!target.names.length) return target.root;
+    const [dir, name] = await this.parent(target);
     try {
       return await dir.getFileHandle(name);
     } catch (e) {
@@ -86,6 +89,15 @@ export class DirectoryVolume {
         ...(details ? await metadata(handle) : { kind: handle.kind }),
       });
     }
+    if (dir === this.root && this.mounts) {
+      for (const [name, handle] of this.mounts)
+        if (handle)
+          entries.push({
+            name,
+            kind: "directory",
+            ...(details && { size: 0 }),
+          });
+    }
     return entries;
   }
   async request(method, args = []) {
@@ -100,7 +112,9 @@ export class DirectoryVolume {
         return this.list(key);
       case "open": {
         const [, read, write, create, exclusive, truncate, append] = args;
-        const [dir, name] = await this.parent(key);
+        const target = this.resolve(key);
+        if (!target.names.length) fail("EISDIR", key);
+        const [dir, name] = await this.parent(target);
         let handle;
         try {
           handle = await dir.getFileHandle(name);
@@ -119,7 +133,9 @@ export class DirectoryVolume {
         return id;
       }
       case "mkdir": {
-        const [dir, name] = await this.parent(key);
+        const target = this.resolve(key);
+        if (!target.names.length) fail("EEXIST", key);
+        const [dir, name] = await this.parent(target);
         try {
           await this.lookup(key);
           fail("EEXIST", key);
@@ -130,14 +146,19 @@ export class DirectoryVolume {
         return null;
       }
       case "remove": {
-        const [dir, name] = await this.parent(key);
+        const [dir, name] = await this.parent(this.resolve(key));
         await dir.removeEntry(name);
         this.times?.delete(key);
         return null;
       }
       case "rename": {
+        const from = this.resolve(key);
+        const to = this.resolve(offset);
+        if (!from.names.length || !to.names.length)
+          fail("EBUSY", "Cannot move a mount point");
+        if (from.root !== to.root) fail("EXDEV", "Cannot rename across mounts");
         const handle = await this.lookup(key);
-        const [dir, name] = await this.parent(offset);
+        const [dir, name] = await this.parent(to);
         if (!handle.move)
           fail("ENOTSUP", "Browser does not support native moves");
         await handle.move(dir, name);

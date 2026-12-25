@@ -20,23 +20,29 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ locale: "ru-RU" });
   page.on("pageerror", (e) => console.error(e.message.slice(0, 400)));
-  // Stand in for the native picker with an isolated OPFS directory.
+  // Two real OPFS handles with identical basenames under different parents.
   await page.addInitScript(() => {
     window.showDirectoryPicker = async (options) => {
       window.pickerId = options.id;
       window.picked = true;
-      const dir = await (
-        await navigator.storage.getDirectory()
-      ).getDirectoryHandle("demo", { create: true });
+      if (window.cancelPick) throw new DOMException("cancel", "AbortError");
+      const storage = await navigator.storage.getDirectory();
+      const parent = window.other
+        ? await storage.getDirectoryHandle("other", { create: true })
+        : storage;
+      const dir = await parent.getDirectoryHandle("demo", { create: true });
       const file = await dir.getFileHandle("example.txt", { create: true });
       const writer = await file.createWritable();
-      await writer.write("workspace contents");
+      await writer.write(
+        window.other ? "second project" : "workspace contents",
+      );
       await writer.close();
+      if (window.other)
+        await dir.getFileHandle("another.txt", { create: true });
       return dir;
     };
   });
-  // Inject a test-only probe into this browser's Wasmer process. The only
-  // directory granted by this test is the isolated OPFS demo above.
+  // Inject a test-only probe into this browser's Wasmer process.
   await page.route("**/bootstrap.json", async (route) => {
     const response = await route.fetch({
       url: new URL("/bootstrap.json", process.env.OC_TEST_URL || target).href,
@@ -65,6 +71,16 @@ try {
       "(" +
       function probe() {
         const fs = require("node:fs");
+        const roots = fs.readdirSync("/");
+        if (
+          process.cwd() !== "/mnt" ||
+          !roots.includes("mnt") ||
+          roots.includes("workspace") ||
+          fs.existsSync("/workspace")
+        )
+          throw Error(
+            "Unexpected guest mounts: " + process.cwd() + " " + roots,
+          );
         if (process.env.API_KEY !== "test-wasm-key")
           throw Error("Missing guest key");
         const config = fs.readFileSync(
@@ -74,18 +90,28 @@ try {
         if (config.includes("test-wasm-key"))
           throw Error("Key saved to configuration");
         const timer = setInterval(() => {
-          if (!fs.existsSync("/workspace/start-probe")) return;
+          if (!fs.existsSync("/mnt/demo/start-probe")) return;
           clearInterval(timer);
-          if (!fs.readdirSync("/workspace").includes("example.txt"))
-            throw Error("Missing mounted file");
-          fs.writeFileSync("/workspace/remove-me.txt", "test", { flag: "wx" });
+          fs.unlinkSync("/mnt/demo/start-probe");
+          const names = fs.readdirSync("/mnt");
+          if (!names.includes("demo") || !names.includes("demo-2"))
+            throw Error("Missing mounted project");
+          fs.writeFileSync("/mnt/demo/remove-me.txt", "test", {
+            flag: "wx",
+          });
           require("node:child_process").exec(
-            "ls /workspace && rm /workspace/remove-me.txt",
+            "test ! -e /workspace && ls /mnt/demo && rm /mnt/demo/remove-me.txt && cat /mnt/demo-2/example.txt",
             { shell: "/bin/bash", timeout: 10000 },
             (error, out) => {
-              if (error || !out.includes("example.txt"))
-                throw error || Error("Shell cannot see workspace");
-              fs.writeFileSync("/workspace/probe-done", "ok", { flag: "wx" });
+              if (
+                error ||
+                !out.includes("example.txt") ||
+                !out.includes("second project")
+              )
+                throw error || Error("Unexpected project mounts in Bash");
+              fs.writeFileSync("/mnt/demo/probe-done", "ok", {
+                flag: "wx",
+              });
             },
           );
         }, 500);
@@ -126,11 +152,29 @@ try {
     .first()
     .click({ timeout: 60000 });
   await frame
-    .getByText("workspace", { exact: true })
+    .getByText("demo", { exact: true })
     .first()
     .waitFor({ timeout: 120000 });
   assert.equal(await page.evaluate(() => window.picked), true);
   assert.match(await page.evaluate(() => window.pickerId), /^[0-9a-f]{32}$/);
+  await page.evaluate(() => {
+    window.other = true;
+  });
+  await frame.locator('[data-action="home-add-project"]').first().click();
+  await frame
+    .getByText("demo-2", { exact: true })
+    .first()
+    .waitFor({ timeout: 60000 });
+  await frame.getByText("demo", { exact: true }).first().click();
+  assert.equal(
+    await page.evaluate(async () => {
+      window.cancelPick = true;
+      const result = await window.mountProject();
+      window.cancelPick = false;
+      return result;
+    }),
+    null,
+  );
   await page.evaluate(async () => {
     const dir = await (
       await navigator.storage.getDirectory()
@@ -152,7 +196,7 @@ try {
   const models = await page.evaluate(async () => {
     const res = await window.guestFetch(
       new Request(
-        location.origin + "/api/model?location%5Bdirectory%5D=%2Fworkspace",
+        location.origin + "/api/model?location%5Bdirectory%5D=%2Fmnt%2Fdemo",
         { signal: AbortSignal.timeout(15000) },
       ),
     );
@@ -164,7 +208,7 @@ try {
   );
   const connected = await page.evaluate(async () => {
     const url = new URL("/api/integration", location.origin);
-    url.searchParams.set("location[directory]", "/workspace");
+    url.searchParams.set("location[directory]", "/mnt/demo");
     const res = await window.guestFetch(
       new Request(url, { signal: AbortSignal.timeout(15000) }),
     );
@@ -177,27 +221,82 @@ try {
   console.log(
     "Configured model via API_KEY, Bash deletion and server responsiveness verified",
   );
-  const files = await page.evaluate(async () => {
-    const get = async (path) => {
-      const url = new URL("/api/fs/" + path, location.origin);
-      url.searchParams.set("location[directory]", "/workspace");
-      const res = await window.guestFetch(
-        new Request(url, { signal: AbortSignal.timeout(10000) }),
-      );
-      const body = await res.text();
-      if (!res.ok) throw Error(res.status + " " + body.slice(0, 300));
-      return body;
-    };
-    return {
-      list: JSON.parse(await get("list?path=.")),
-      content: await get("read/example.txt"),
-      find: JSON.parse(await get("find?query=example")),
-    };
-  });
+  // Keep the live guest and mount through a failed HEAD and a fresh sign-in.
+  const originalFrame = page.frames().find((f) => f !== page.mainFrame());
+  const prompt = page.locator(".profile-prompt");
+  const signIn = prompt.getByRole("link");
+  async function returnToTab(reply) {
+    await page.route(
+      "**/bootstrap.json",
+      async (route) => {
+        assert.equal(route.request().method(), "HEAD");
+        await route.fulfill(reply);
+      },
+      { times: 1 },
+    );
+    await page.evaluate(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await prompt.waitFor();
+    assert.equal(await page.locator("iframe").isVisible(), false);
+    assert.equal(
+      await page.locator("iframe").evaluate((frame) => frame.inert),
+      true,
+    );
+  }
+  await returnToTab({ status: 503 });
+  assert.equal(await signIn.isVisible(), false);
+  await prompt.waitFor({ state: "detached" }); // automatic retry
+  await returnToTab({ status: 302, headers: { Location: "/login" } });
+  await page.keyboard.press("Escape");
+  assert.equal(await signIn.isVisible(), true);
+  const opened = page.context().waitForEvent("page");
+  await signIn.click();
+  const login = await opened;
+  await login
+    .locator("#boot-detail")
+    .filter({ hasText: "Вернитесь" })
+    .waitFor();
+  assert.equal(await login.evaluate(() => window.ocProfile), undefined);
+  await login.close();
+  await page.bringToFront();
+  await prompt.waitFor({ state: "detached" });
+  assert.equal(await page.locator("iframe").isVisible(), true);
+  assert.equal(originalFrame.isDetached(), false);
+  console.log("Session retry and sign-in kept the same OpenCode frame");
+  const projectFiles = (directory) =>
+    page.evaluate(async (directory) => {
+      const get = async (path) => {
+        const url = new URL("/api/fs/" + path, location.origin);
+        url.searchParams.set("location[directory]", directory);
+        const res = await window.guestFetch(
+          new Request(url, { signal: AbortSignal.timeout(10000) }),
+        );
+        const body = await res.text();
+        if (!res.ok) throw Error(res.status + " " + body.slice(0, 300));
+        return body;
+      };
+      return {
+        list: JSON.parse(await get("list?path=.")),
+        content: await get("read/example.txt"),
+        find: JSON.parse(await get("find?query=example")),
+        another: JSON.parse(await get("find?query=another")).data,
+      };
+    }, directory);
 
+  const files = await projectFiles("/mnt/demo");
   assert.ok(files.list.data.some((entry) => entry.path === "example.txt"));
   assert.equal(files.content, "workspace contents");
   assert.equal(files.find.data[0].path, "example.txt");
+  assert.equal(files.find.location.directory, "/mnt/demo");
+  assert.deepEqual(files.another, []);
+  const other = await projectFiles("/mnt/demo-2");
+  assert.equal(other.content, "second project");
+  assert.equal(other.find.location.directory, "/mnt/demo-2");
+  assert.equal(other.another[0].path, "another.txt");
+  console.log(
+    "Both mounted projects have distinct contents and search results",
+  );
   await frame.getByText("Новая сессия", { exact: true }).last().click();
   await frame.locator('[contenteditable="true"]').first().click();
   await page.keyboard.type("@example", { delay: 80 });
@@ -227,10 +326,22 @@ try {
   console.log(
     "OpenCode ready",
     info.hostname,
-    "/workspace",
+    "/mnt/demo",
     size,
     "SQLite bytes",
   );
+  const pick = (other) =>
+    page.evaluate((other) => {
+      window.other = other;
+      return window.mountProject();
+    }, other);
+  assert.equal(await pick(false), "/mnt/demo");
+  await page.reload();
+  await page.locator("iframe").waitFor({ timeout: 120000 });
+  assert.equal(await pick(true), "/mnt/demo-2");
+  assert.equal(await pick(false), "/mnt/demo");
+  assert.equal((await projectFiles("/mnt/demo-2")).content, "second project");
+  console.log("Project paths survived a reload and reversed picker order");
   // A second authenticated login must invalidate this tab's live project.
   const previous = await page.evaluate(() => window.ocProfile);
   const next = previous === "test-second" ? "test-third" : "test-second";
@@ -250,13 +361,14 @@ try {
     .getByText("Добавить проект", { exact: true })
     .first()
     .waitFor({ timeout: 60000 });
-  assert.equal(await second.getByText("workspace", { exact: true }).count(), 0);
+  assert.equal(await second.getByText("demo", { exact: true }).count(), 0);
   assert.deepEqual(
     await second.evaluate(async () =>
       Array.fromAsync((await navigator.storage.getDirectory()).keys()),
     ),
     [next],
   );
+  assert.equal(await pick(true), "/mnt/demo");
   console.log("New login has a private home and no previous project");
   await page.reload();
   await page.locator("iframe").waitFor({ timeout: 120000 });

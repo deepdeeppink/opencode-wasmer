@@ -1,5 +1,6 @@
 import { prepareHome } from "./home.js";
 import { DirectoryVolume, installStorage } from "./mount.js";
+import { loadProjects, PROJECT_ROOT } from "./projects.js";
 import { pickWritableDirectory, setupStorage } from "./browser-storage.js";
 const ru = navigator.language.startsWith("ru");
 const text = (r, e) => (ru ? r : e);
@@ -17,10 +18,14 @@ export const workspace = {
       b.toString(16).padStart(2, "0"),
     ).join("");
     const name = "temporary-" + crypto.randomUUID();
+    this.projects = await setupStorage("Project paths", () =>
+      loadProjects(account.profile),
+    );
     this.volume = new DirectoryVolume(
-      await setupStorage("/workspace", () =>
+      await setupStorage(PROJECT_ROOT, () =>
         storage.getDirectoryHandle(name, { create: true }),
       ),
+      { mounts: this.projects.mounts },
     );
     const { root, backup } = await prepareHome(storage, account, pkg);
     this.agent = new DirectoryVolume(root, { virtualTimes: true });
@@ -45,36 +50,19 @@ export const workspace = {
           "Open the app over HTTPS or localhost in desktop Chrome or Edge",
         ),
       );
-    // Share the actual operation so callers wait for success or the same failure.
     this.pending = this.selectFolder();
     try {
-      await this.pending;
+      return await this.pending;
     } finally {
       this.pending = null;
     }
-    return (
-      text("Папка подключена с правом записи", "Writable folder mounted") +
-      " · " +
-      this.name +
-      " → /workspace"
-    );
   },
   async selectFolder() {
     // Open synchronously while the submit gesture is still active.
     const dir = await pickWritableDirectory(this.pickerId);
-    // Keep the picker outside the guest I/O queue. Switch only after
-    // access was granted and all earlier filesystem requests have finished.
-    await this.enqueueStorage(async () => {
-      if (!this.mounted && !(await this.volume.root.keys().next()).done)
-        throw Error(
-          text(
-            "Временный /workspace не пуст. Сохраните файлы и освободите его перед mount.",
-            "Save and clear the temporary files in /workspace before mounting.",
-          ),
-        );
-      this.volume.replaceRoot(dir);
-      this.mounted = true;
-      this.name = dir.name;
-    });
+    // Serialize name allocation with writes to the temporary /mnt.
+    return this.enqueueStorage(() =>
+      this.projects.attach(this.volume.root, dir),
+    );
   },
 };

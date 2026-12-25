@@ -1,0 +1,40 @@
+.profile-locked {
+  background: #0c0c12;
+}
+.profile-locked body {
+  visibility: hidden;
+}
+.profile-prompt {
+  visibility: visible;
+  width: min(360px, calc(100vw - 80px));
+  padding: 24px;
+  border: 1px solid #ffffff24;
+  border-radius: 14px;
+  background: #12121a;
+  color: #f4f2f8;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+.profile-prompt::backdrop {
+  background: #0c0c12;
+}
+.profile-prompt p {
+  margin: 0 0 18px;
+}
+.profile-prompt a {
+  color: #c4b5fd;
+  margin-right: 16px;
+  white-space: nowrap;
+}
+.profile-prompt button {
+  cursor: pointer;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 8px;
+  background: #f4f2f8;
+  color: #12121a;
+  font:
+    500 14px system-ui,
+    sans-serif;
+}
